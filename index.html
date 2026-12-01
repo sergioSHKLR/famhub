@@ -19,67 +19,74 @@
   <div id="slideshow-bg"></div>
   <div id="backdrop-overlay"></div>
 
-  <main class="hub-grid">
-    <!-- Left Column: Clock, cycling insight pane & Photo Controls -->
-    <section class="panel left-panel">
-      <div class="clock-block">
-        <div id="clock-time">00:00</div>
-        <div id="clock-date">Loading date...</div>
-      </div>
+  <div id="hub-stage">
+    <main class="hub-grid">
+      <!-- Left Column: Clock, cycling insight pane & Photo Controls -->
+      <section class="panel left-panel">
+        <div class="clock-block">
+          <div id="clock-time">00:00</div>
+          <div id="clock-date">Loading date...</div>
+        </div>
 
-      <div class="quote-block" id="insight-pane" role="button" tabindex="0" aria-label="Cycle quote, projects, and overview">
-        <div class="insight-slides">
-          <div class="insight-slide is-active" data-slide="quote" id="slide-quote">
-            <p id="quote-text">"Simplicity is about subtracting the obvious and adding the meaningful."</p>
-            <span id="quote-author">— John Maeda</span>
+        <div class="quote-block" id="insight-pane" role="button" tabindex="0" aria-label="Cycle quote, projects, and overview">
+          <div class="insight-slides">
+            <div class="insight-slide is-active" data-slide="quote" id="slide-quote">
+              <p id="quote-text">"Simplicity is about subtracting the obvious and adding the meaningful."</p>
+              <span id="quote-author">— John Maeda</span>
+            </div>
+            <div class="insight-slide" data-slide="repos" id="slide-repos">
+              <div class="slide-label">PROJECTS</div>
+              <ul id="repo-list" class="repo-list"></ul>
+            </div>
+            <div class="insight-slide" data-slide="overview" id="slide-overview">
+              <div class="slide-label">OVERVIEW</div>
+              <ul id="overview-list" class="overview-list"></ul>
+            </div>
           </div>
-          <div class="insight-slide" data-slide="repos" id="slide-repos">
-            <div class="slide-label">PROJECTS</div>
-            <ul id="repo-list" class="repo-list"></ul>
-          </div>
-          <div class="insight-slide" data-slide="overview" id="slide-overview">
-            <div class="slide-label">OVERVIEW</div>
-            <ul id="overview-list" class="overview-list"></ul>
+          <div class="slide-dots" id="slide-dots">
+            <button type="button" class="slide-dot is-active" data-slide="0" aria-label="Show quote"></button>
+            <button type="button" class="slide-dot" data-slide="1" aria-label="Show projects"></button>
+            <button type="button" class="slide-dot" data-slide="2" aria-label="Show overview"></button>
           </div>
         </div>
-        <div class="slide-dots" id="slide-dots">
-          <button type="button" class="slide-dot is-active" data-slide="0" aria-label="Show quote"></button>
-          <button type="button" class="slide-dot" data-slide="1" aria-label="Show projects"></button>
-          <button type="button" class="slide-dot" data-slide="2" aria-label="Show overview"></button>
+
+        <div class="status-bar">
+          <span id="photo-caption">Ambient Mode</span>
+          <div class="controls">
+            <button id="btn-art" type="button" title="Art Mode — hide the dashboard and show only the photo. Cover the camera for about a second, then uncover, to toggle." aria-label="Art Mode" aria-pressed="false">Art</button>
+            <button id="btn-presence" type="button" class="btn-presence" title="Presence — keep the screen awake when someone is in front. Uses the camera locally; nothing is recorded or sent." aria-label="Presence" aria-pressed="false">
+              <span id="presence-dot" class="presence-dot" aria-hidden="true"></span>
+              Presence
+            </button>
+            <button id="btn-next-photo" title="Next Photo" aria-label="Next Photo">↻ Photo</button>
+            <button id="btn-next-quote" title="Next Quote" aria-label="Next Quote">↻ Quote</button>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="status-bar">
-        <span id="photo-caption">Ambient Mode</span>
-        <div class="controls">
-          <button id="btn-next-photo" title="Next Photo" aria-label="Next Photo">↻ Photo</button>
-          <button id="btn-next-quote" title="Next Quote" aria-label="Next Quote">↻ Quote</button>
-        </div>
-      </div>
-    </section>
+      <!-- Center Column: Upcoming Calendar -->
+      <section class="panel center-panel">
+        <header class="panel-header">
+          <h2>SCHEDULE</h2>
+          <button id="btn-add-event" aria-label="Add Event">+ Event</button>
+        </header>
+        <ul id="calendar-list" class="item-list"></ul>
+      </section>
 
-    <!-- Center Column: Upcoming Calendar -->
-    <section class="panel center-panel">
-      <header class="panel-header">
-        <h2>SCHEDULE</h2>
-        <button id="btn-add-event" aria-label="Add Event">+ Event</button>
-      </header>
-      <ul id="calendar-list" class="item-list"></ul>
-    </section>
-
-    <!-- Right Column: Family Tasks -->
-    <section class="panel right-panel">
-      <header class="panel-header">
-        <h2>TASKS</h2>
-        <button id="btn-clear-done" aria-label="Clear Completed">Clear Done</button>
-      </header>
-      <form id="task-form" class="inline-form">
-        <input type="text" id="task-input" placeholder="Add task..." autocomplete="off" required />
-        <button type="submit">+</button>
-      </form>
-      <ul id="task-list" class="item-list"></ul>
-    </section>
-  </main>
+      <!-- Right Column: Family Tasks -->
+      <section class="panel right-panel">
+        <header class="panel-header">
+          <h2>TASKS</h2>
+          <button id="btn-clear-done" aria-label="Clear Completed">Clear Done</button>
+        </header>
+        <form id="task-form" class="inline-form">
+          <input type="text" id="task-input" placeholder="Add task..." autocomplete="off" required />
+          <button type="submit">+</button>
+        </form>
+        <ul id="task-list" class="item-list"></ul>
+      </section>
+    </main>
+  </div>
 
   <!-- Minimal Modal for Adding Calendar Events -->
   <dialog id="event-modal">
@@ -94,6 +101,8 @@
       </div>
     </form>
   </dialog>
+
+  <div id="sleep-overlay" class="sleep-overlay" aria-hidden="true"></div>
 
   <script src="app.js"></script>
 </body>

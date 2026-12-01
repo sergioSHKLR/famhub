@@ -43,17 +43,43 @@ html, body {
   inset: 0;
   background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.72) 100%);
   z-index: 1;
+  transition: opacity 1.1s ease, background 0.8s ease;
+}
+
+/* Stage clips the slow orbital drift so it never causes scrollbars */
+#hub-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transition: opacity 1.1s ease;
 }
 
 /* 3-Column Grid Tuned for 1340x800 Landscape */
 .hub-grid {
   position: relative;
-  z-index: 2;
   display: grid;
   grid-template-columns: 1.15fr 1fr 1fr;
   gap: 16px;
-  height: 100vh;
+  width: calc(100% - 22px);
+  height: calc(100% - 22px);
+  margin: 11px;
   padding: 16px;
+  animation: hub-orbit 1080s linear infinite;
+  will-change: transform;
+}
+
+@keyframes hub-orbit {
+  from { transform: rotate(0deg) translate(9px) rotate(0deg); }
+  to { transform: rotate(360deg) translate(9px) rotate(-360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-grid {
+    animation: none;
+    transform: none;
+  }
 }
 
 .panel {
@@ -66,6 +92,98 @@ html, body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  transition: opacity 0.9s ease, background 0.8s ease, border-color 0.8s ease;
+}
+
+.left-panel { order: 1; }
+.center-panel { order: 2; }
+.right-panel { order: 3; }
+
+/* Periodic column swap (disabled on narrow mobile stacking) */
+body.col-shift-1 .left-panel { order: 3; }
+body.col-shift-1 .center-panel { order: 1; }
+body.col-shift-1 .right-panel { order: 2; }
+
+body.col-shift-2 .left-panel { order: 2; }
+body.col-shift-2 .center-panel { order: 3; }
+body.col-shift-2 .right-panel { order: 1; }
+
+/* Rotating spotlight: one solid column, two slightly softer */
+.panel.is-soft {
+  background: rgba(14, 14, 14, 0.58);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.panel.is-spotlight {
+  background: rgba(14, 14, 14, 0.9);
+}
+
+body.spotlight-clear .panel.is-soft,
+body.spotlight-clear .panel.is-spotlight {
+  background: var(--panel-bg);
+  border-color: var(--border);
+}
+
+/* Photo breather: fade all panels so the photo can refresh the pixels */
+body.is-breathing .panel {
+  opacity: 0.06;
+}
+
+body.is-column-fading .panel {
+  opacity: 0;
+}
+
+/* Art Mode: hide the dashboard, leave the photo */
+body.art-mode #hub-stage {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.art-mode #backdrop-overlay {
+  opacity: 0.18;
+}
+
+body.art-mode #btn-art,
+#btn-art[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--bg-dark);
+}
+
+/* Night dim: gentler contrast from 22:00–06:00 local time */
+body.night-dim {
+  --text-main: #d2d2d2;
+  --text-muted: #8a8a8a;
+  --panel-bg: rgba(10, 10, 10, 0.76);
+  --border: rgba(255, 255, 255, 0.1);
+  --accent: #e8e8e8;
+}
+
+body.night-dim #clock-time {
+  color: #d0d0d0;
+}
+
+body.night-dim #backdrop-overlay {
+  background: linear-gradient(180deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0.82) 100%);
+}
+
+body.night-dim #slideshow-bg {
+  filter: brightness(0.84);
+}
+
+/* OLED-safe sleep overlay */
+.sleep-overlay {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.9s ease;
+}
+
+.sleep-overlay.is-on {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 /* Left Panel */
@@ -174,6 +292,8 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
   border-top: 1px solid var(--border);
   padding-top: 12px;
   font-size: 0.85rem;
@@ -182,7 +302,42 @@ html, body {
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
+}
+
+.controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+}
+
+.presence-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: none;
+  flex-shrink: 0;
+}
+
+#btn-presence.is-on .presence-dot {
+  background: #7d9bff;
+}
+
+#btn-presence.is-present .presence-dot {
+  background: #74c69d;
+  box-shadow: 0 0 6px rgba(116, 198, 157, 0.8);
+}
+
+#btn-presence.is-sleep .presence-dot {
+  background: #5a5a5a;
+}
+
+#btn-presence.is-error .presence-dot {
+  background: #e05252;
 }
 
 /* Panel Headers & Buttons */
@@ -450,11 +605,25 @@ button.primary {
     overflow: auto;
   }
 
-  .hub-grid {
-    grid-template-columns: 1fr;
+  #hub-stage {
     height: auto;
     min-height: 100vh;
+    overflow: visible;
   }
+
+  .hub-grid {
+    grid-template-columns: 1fr;
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    margin: 0;
+    animation: none;
+    transform: none;
+  }
+
+  .left-panel { order: 1 !important; }
+  .center-panel { order: 2 !important; }
+  .right-panel { order: 3 !important; }
 
   #clock-time {
     font-size: 3.6rem;
