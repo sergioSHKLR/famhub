@@ -73,37 +73,37 @@ const PHOTO_THEMES = {
   texas: {
     label: 'Texas',
     photos: [
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Palo_Duro_Canyon_State_Park_-_41788434560.jpg/1920px-Palo_Duro_Canyon_State_Park_-_41788434560.jpg', label: 'Palo Duro Canyon' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Palo_Duro_Canyon_from_CCC_Overlook_2024.jpg/1920px-Palo_Duro_Canyon_from_CCC_Overlook_2024.jpg', label: 'Palo Duro from the CCC Overlook' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/The_Alamo_%28facade%29.jpg/1920px-The_Alamo_%28facade%29.jpg', label: 'The Alamo, San Antonio' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/River_walk_with_tower.jpg/1920px-River_walk_with_tower.jpg', label: 'San Antonio River Walk' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/TexasStateCapitol-2010-01.JPG/1920px-TexasStateCapitol-2010-01.JPG', label: 'Texas State Capitol, Austin' },
       { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Big_Bend_Santa_Elena_Canyon_2006.JPG/1920px-Big_Bend_Santa_Elena_Canyon_2006.JPG', label: 'Santa Elena Canyon, Big Bend' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Gfp-texas-big-bend-national-park-flowing-into-the-sunset.jpg/1920px-Gfp-texas-big-bend-national-park-flowing-into-the-sunset.jpg', label: 'Big Bend sunset' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Big_Bend_South_Rim_sunset.jpg/1920px-Big_Bend_South_Rim_sunset.jpg', label: 'Chisos South Rim sunset' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Enchanted_Rock_Landscape_Early_Morning_2024.jpg/1920px-Enchanted_Rock_Landscape_Early_Morning_2024.jpg', label: 'Enchanted Rock at dawn' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Aerial_View_of_Enchanted_Rock.jpg/1920px-Aerial_View_of_Enchanted_Rock.jpg', label: 'Enchanted Rock from above' }
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Space_Center_Houston_Saturn_V.jpg/1920px-Space_Center_Houston_Saturn_V.jpg', label: 'Saturn V at Space Center Houston' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Lighthouse_at_Palo_Duro_Canyon_State_Park.jpg/1920px-Lighthouse_at_Palo_Duro_Canyon_State_Park.jpg', label: 'Lighthouse formation, Palo Duro Canyon' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Fort_Worth_Stockyards_Historic_District.jpg/1920px-Fort_Worth_Stockyards_Historic_District.jpg', label: 'Fort Worth Stockyards' }
     ]
   },
   florida: {
     label: 'Florida',
     photos: [
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Everglades_Landscape_%2849833757502%29.jpg/1920px-Everglades_Landscape_%2849833757502%29.jpg', label: 'Everglades landscape' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Early_morning_Smathers_Beach_Key_West.JPG/1920px-Early_morning_Smathers_Beach_Key_West.JPG', label: 'Smathers Beach, Key West' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Fort_Zachary_Taylor_Beach_from_the_West%2C_Key_West%2C_Florida.jpg/1920px-Fort_Zachary_Taylor_Beach_from_the_West%2C_Key_West%2C_Florida.jpg', label: 'Fort Zachary Taylor Beach' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Islamorada_Sunset.jpg/1920px-Islamorada_Sunset.jpg', label: 'Islamorada sunset' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Sunset_at_Bahia_Honda_State_Park.JPG/1920px-Sunset_at_Bahia_Honda_State_Park.JPG', label: 'Bahia Honda sunset' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Beached_sunset%2C_NPSphoto%2C_G.Gardner_%289257934696%29.jpg/1920px-Beached_sunset%2C_NPSphoto%2C_G.Gardner_%289257934696%29.jpg', label: 'Everglades beach sunset' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Florida_Bay_%281%29%2C_NPSPhoto_%289250055084%29.jpg/1920px-Florida_Bay_%281%29%2C_NPSPhoto_%289250055084%29.jpg', label: 'Florida Bay' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Cape_Sable%2C_NPSPhoto_%289247270199%29.jpg/1920px-Cape_Sable%2C_NPSPhoto_%289247270199%29.jpg', label: 'Cape Sable, Everglades' }
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Seven_Mile_Bridge%2C_Florida_Keys_aerial_%282003%29.jpg/1920px-Seven_Mile_Bridge%2C_Florida_Keys_aerial_%282003%29.jpg', label: 'Seven Mile Bridge, Florida Keys' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Southernmost_point_buoy%2C_NE_view.jpg/1920px-Southernmost_point_buoy%2C_NE_view.jpg', label: 'Southernmost Point, Key West' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Castillo_de_San_Marcos.jpg/1920px-Castillo_de_San_Marcos.jpg', label: 'Castillo de San Marcos, St. Augustine' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Ocean_Drive_in_the_Miami_Beach_Art_Deco_Historic_District.jpg/1920px-Ocean_Drive_in_the_Miami_Beach_Art_Deco_Historic_District.jpg', label: 'Art Deco Historic District, Miami Beach' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Vehicle_Assembly_Building_at_NASA_Kennedy_Space_Center.jpg/1920px-Vehicle_Assembly_Building_at_NASA_Kennedy_Space_Center.jpg', label: 'Vehicle Assembly Building, Kennedy Space Center' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Everglades_Landscape_%2849833757502%29.jpg/1920px-Everglades_Landscape_%2849833757502%29.jpg', label: 'Everglades National Park' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Fort-Jefferson_Dry-Tortugas.jpg/1920px-Fort-Jefferson_Dry-Tortugas.jpg', label: 'Fort Jefferson, Dry Tortugas' }
     ]
   },
   itajai: {
     label: 'Itajaí',
     photos: [
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/ITAJAI_%28Praia_Brava%2C_com_Balne%C3%A1rio_Cambori%C3%BA_ao_fundo%29%2C_Santa_Catarina%2C_Brasil_by_Nivaldo_Cit_Filho_-_panoramio.jpg/1920px-ITAJAI_%28Praia_Brava%2C_com_Balne%C3%A1rio_Cambori%C3%BA_ao_fundo%29%2C_Santa_Catarina%2C_Brasil_by_Nivaldo_Cit_Filho_-_panoramio.jpg', label: 'Praia Brava, Itajaí' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Itajai_aerial_1.jpg/1920px-Itajai_aerial_1.jpg', label: 'Itajaí from the air' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Itajai_aerial_2.jpg/1920px-Itajai_aerial_2.jpg', label: 'Itajaí river mouth' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/7/71/Vista-Panoramica-Itajai-Marina-Centreventos-Morro-Fazenda-Centro-Porto-Rio.jpg', label: 'Itajaí marina and port' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Renato_Soares_Farol_e_Molhes_da_Barra_Itajai_SC_%2826713614887%29.jpg/1920px-Renato_Soares_Farol_e_Molhes_da_Barra_Itajai_SC_%2826713614887%29.jpg', label: 'Itajaí jetties and lighthouse' },
-      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Renato-Soares_Praia_das_Cabe%C3%A7udas_Itajai_SC_%2841581821121%29.jpg/1920px-Renato-Soares_Praia_das_Cabe%C3%A7udas_Itajai_SC_%2841581821121%29.jpg', label: 'Praia das Cabeçudas, Itajaí' }
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Bico_do_Papagaio_%28Itaja%C3%AD%29.JPG/1920px-Bico_do_Papagaio_%28Itaja%C3%AD%29.JPG', label: 'Bico do Papagaio, Itajaí' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Panoramica_da_cidade_vista_do_alto_do_morro_da_cruz_localizado_no_bairro_fazenda_pr%C3%B3ximo_ao_centro_da_cidade_-_panoramio.jpg/1920px-Panoramica_da_cidade_vista_do_alto_do_morro_da_cruz_localizado_no_bairro_fazenda_pr%C3%B3ximo_ao_centro_da_cidade_-_panoramio.jpg', label: 'View from Morro da Cruz, Itajaí' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Igreja_Matriz_-_Itajai_-_panoramio.jpg/1920px-Igreja_Matriz_-_Itajai_-_panoramio.jpg', label: 'Igreja Matriz do Santíssimo Sacramento' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Praia_Brava_Itaja%C3%AD.jpg/1920px-Praia_Brava_Itaja%C3%AD.jpg', label: 'Praia Brava, Itajaí' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Praia_de_Cabe%C3%A7udas.jpg/1920px-Praia_de_Cabe%C3%A7udas.jpg', label: 'Praia de Cabeçudas, Itajaí' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Renato_Soares_Farol_e_Molhes_da_Barra_Itajai_SC_%2826713614887%29.jpg/1920px-Renato_Soares_Farol_e_Molhes_da_Barra_Itajai_SC_%2826713614887%29.jpg', label: 'Molhes da Barra, Itajaí' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Porto_de_Itaja%C3%AD%2C_Santa_Catarina_-_2021.jpg/1920px-Porto_de_Itaja%C3%AD%2C_Santa_Catarina_-_2021.jpg', label: 'Porto de Itajaí' }
     ]
   },
   nightsky: {
@@ -112,6 +112,19 @@ const PHOTO_THEMES = {
       { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Davis_Mountains_View_of_Milky_Way.jpg/1920px-Davis_Mountains_View_of_Milky_Way.jpg', label: 'Milky Way over the Davis Mountains' },
       { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Ka%C3%A7kar_Mountains_Night_Sky_View.jpg/1920px-Ka%C3%A7kar_Mountains_Night_Sky_View.jpg', label: 'Night sky over the Kaçkar Mountains' },
       { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Bontecou_Lake_Milky_Way_panorama.jpg/1920px-Bontecou_Lake_Milky_Way_panorama.jpg', label: 'Milky Way over Bontecou Lake' }
+    ]
+  },
+  chosen: {
+    label: 'The Chosen',
+    photos: [
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/The_Chosen_-_Jesus_at_wedding_with_kids.jpg/1920px-The_Chosen_-_Jesus_at_wedding_with_kids.jpg', label: 'Jesus at the wedding banquet' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/The_Chosen_-_Nicodemus_and_Jesus.jpg/1920px-The_Chosen_-_Nicodemus_and_Jesus.jpg', label: 'Jesus and Nicodemus' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/The_Chosen_-_A_toast_at_the_wedding_banquet.jpg/1920px-The_Chosen_-_A_toast_at_the_wedding_banquet.jpg', label: 'A toast at the wedding banquet' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/The_Chosen_-_Disciples_at_the_wedding_banquet.jpg/1920px-The_Chosen_-_Disciples_at_the_wedding_banquet.jpg', label: 'Disciples at the wedding banquet' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/The_Chosen_-_Jesus_touches_the_leper.jpg/1920px-The_Chosen_-_Jesus_touches_the_leper.jpg', label: 'Jesus touches the leper' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/The_Chosen_-_Nicodemus_talks_with_Mary.jpg/1920px-The_Chosen_-_Nicodemus_talks_with_Mary.jpg', label: 'Nicodemus and Mary Magdalene' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/The_Chosen_-_Simon_and_Andrew_on_Galilee.jpg/1920px-The_Chosen_-_Simon_and_Andrew_on_Galilee.jpg', label: 'Simon and Andrew on the Sea of Galilee' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/The_Chosen_-_Simon_fishes_at_night.jpg/1920px-The_Chosen_-_Simon_fishes_at_night.jpg', label: 'Simon fishing at night' }
     ]
   }
 };
@@ -127,7 +140,8 @@ const THEME_ORDER = [
   ['texas', 'Texas'],
   ['florida', 'Florida'],
   ['itajai', 'Itajaí'],
-  ['nightsky', 'Night Sky']
+  ['nightsky', 'Night Sky'],
+  ['chosen', 'The Chosen']
 ];
 
 const QUOTES = [
@@ -2210,6 +2224,11 @@ function pauseRadio() {
   setRadioStatus('paused');
 }
 
+function stopRadio() {
+  unduckRadio();
+  pauseRadio();
+}
+
 function toggleRadioPlayback() {
   const audio = radioEl();
   if (audio && !audio.paused && radioStatus !== 'paused') pauseRadio();
@@ -2702,6 +2721,31 @@ function pickSpeechVoice(lang) {
   return regional || null;
 }
 
+const ITALIAN_MALE_VOICE_HINTS = ['luca', 'diego', 'cosimo', 'giuseppe', 'benigno', 'calimero', 'google italiano'];
+
+function isItalianVoice(voice) {
+  const lang = String((voice && voice.lang) || '').toLowerCase().replace('_', '-');
+  return lang === 'it' || lang === 'it-it' || lang.startsWith('it-');
+}
+
+function pickItalianVoice() {
+  if (!window.speechSynthesis || typeof speechSynthesis.getVoices !== 'function') return null;
+  const voices = (speechSynthesis.getVoices() || []).filter(isItalianVoice);
+  if (!voices.length) return null;
+  const named = voices.find((voice) => {
+    const name = String(voice.name || '').toLowerCase();
+    return ITALIAN_MALE_VOICE_HINTS.some((hint) => name.includes(hint));
+  });
+  return named || voices[0];
+}
+
+function menuAnnouncementText(items, placeholder) {
+  if (placeholder) return 'Ecco qua! Il menù di oggi ancora non è stato definito. Buon appetito!';
+  const dishes = items.map((line) => String(line || '').trim()).filter(Boolean).join('. ').replace(/[.]+$/g, '');
+  if (!dishes) return 'Ecco qua! Il menù di oggi ancora non è stato definito. Buon appetito!';
+  return `Ecco qua! Il menù di oggi: ${dishes}. Buon appetito!`;
+}
+
 function stopMenuSpeech() {
   try {
     if (window.speechSynthesis) speechSynthesis.cancel();
@@ -2711,25 +2755,27 @@ function stopMenuSpeech() {
 }
 
 function announceMenuSpeech() {
-  if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return { lang: 'en-US', spoken: false };
+  if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+    return { lang: 'it-IT', pitch: 0.80, rate: 0.90, spoken: false };
+  }
   const items = getTodaysMenuItems();
   const placeholder = isMenuPlaceholder(items);
-  const body = placeholder ? '' : items.join('. ');
-  const lang = placeholder ? 'en-US' : detectMenuLanguage(body || items.join(' '));
-  const intro = MENU_LANG_INTRO[lang] || MENU_LANG_INTRO['en-US'];
-  const fallback = lang === 'pt-BR'
-    ? 'O cardápio de hoje ainda não foi definido.'
-    : lang === 'es-ES'
-      ? 'El menú de hoy aún no está definido.'
-      : "Today's menu hasn't been set yet.";
-  const text = placeholder ? fallback : `${intro} ${body}`;
+  const detected = placeholder ? 'en-US' : detectMenuLanguage(items.join(' '));
+  const text = menuAnnouncementText(items, placeholder);
+  const lang = 'it-IT';
+  const pitch = 0.80;
+  const rate = 0.90;
   try {
     stopMenuSpeech();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = lang;
-    utter.rate = 0.96;
-    const voice = pickSpeechVoice(lang);
-    if (voice) utter.voice = voice;
+    utter.pitch = pitch;
+    utter.rate = rate;
+    const assignVoice = () => {
+      const voice = pickItalianVoice() || pickSpeechVoice(detected);
+      if (voice) utter.voice = voice;
+    };
+    assignVoice();
     const resumeAfter = () => holdSlideCycle(5000);
     const finish = () => { unduckRadio(); resumeAfter(); };
     utter.onend = finish;
@@ -2739,15 +2785,15 @@ function announceMenuSpeech() {
       try { speechSynthesis.speak(utter); } catch (err) { unduckRadio(); }
     };
     if (!(speechSynthesis.getVoices() || []).length) {
-      const once = () => { speechSynthesis.removeEventListener('voiceschanged', once); const later = pickSpeechVoice(lang); if (later) utter.voice = later; speak(); };
+      const once = () => { speechSynthesis.removeEventListener('voiceschanged', once); assignVoice(); speak(); };
       speechSynthesis.addEventListener('voiceschanged', once);
       setTimeout(speak, 250);
     } else {
       speak();
     }
-    return { lang, spoken: true, text };
+    return { lang: utter.lang, pitch: utter.pitch, rate: utter.rate, spoken: true, text };
   } catch (err) {
-    return { lang, spoken: false };
+    return { lang, pitch, rate, spoken: false };
   }
 }
 
@@ -3172,6 +3218,7 @@ function onTimerFinished() {
   timerDone = true;
   timerRemainingMs = 0;
   stopTimerTick();
+  stopRadio();
   playTimerChime();
   openTimerOverlay();
   updateTimerChrome();
@@ -4094,6 +4141,7 @@ function attachTestHook() {
     startTimer,
     pauseTimer,
     resetTimer,
+    onTimerFinished,
     openMenuEditor,
     playKitchenView,
     openMenuView,
@@ -4120,6 +4168,7 @@ function attachTestHook() {
     renderRainHeadsUp,
     playRadio,
     pauseRadio,
+    stopRadio,
     toggleRadioPlayback,
     selectRadioStation,
     setRadioVolume,
