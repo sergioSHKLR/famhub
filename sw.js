@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-hub-v10';
+const CACHE_NAME = 'family-hub-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -83,8 +83,34 @@ async function networkFirstWeather(request) {
   }
 }
 
+function isSameOrigin(request) {
+  try {
+    return new URL(request.url).origin === new URL(self.registration.scope).origin;
+  } catch (err) {
+    return false;
+  }
+}
+
+function isAudioStreamRequest(request) {
+  const dest = request.destination;
+  if (dest === 'audio' || dest === 'video') return true;
+  try {
+    const url = new URL(request.url);
+    if (/\.(mp3|aac|m4a|ogg|wav|opus|pls|m3u8?)(\?|$)/i.test(url.pathname)) return true;
+    if (!isSameOrigin(request) && /(icecast|audio|stream)/i.test(url.href)) return true;
+  } catch (err) {
+    // Ignore malformed URLs and let the request pass through.
+  }
+  const accept = request.headers.get('Accept') || '';
+  if (accept.includes('audio/')) return true;
+  return false;
+}
+
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Never intercept or cache live radio / media streams.
+  if (isAudioStreamRequest(e.request)) return;
+  if (!isSameOrigin(e.request) && !isWeatherRequest(e.request)) return;
   if (isDataJson(e.request)) {
     e.respondWith(networkFirstData(e.request));
     return;

@@ -148,6 +148,60 @@ const SLIDE_MS = 11 * 1000;
 const TZ = 'America/Sao_Paulo';
 const WEATHER_REFRESH_MS = 30 * 60 * 1000;
 const CALENDAR_VIEW_KEY = 'hub_calendar_view';
+const RADIO_STATION_KEY = 'hub_radio_station';
+const RADIO_VOLUME_KEY = 'hub_radio_volume';
+const LOCAL_AUDIO_DB = 'famhub_local_audio';
+const LOCAL_AUDIO_STORE = 'tracks';
+const RADIO_STATIONS = [
+  {
+    id: 'elevator',
+    label: 'Elevator / Lounge',
+    name: 'Easy Instrumentals',
+    backupName: 'Instrumentals Forever',
+    url: 'https://streaming.exclusive.radio/uber/easyinstrumentals/icecast.audio',
+    backupUrl: 'https://c30.radioboss.fm/stream/1031'
+  },
+  {
+    id: 'acoustic',
+    label: 'Acoustic Guitar',
+    name: 'Acoustic Guitar',
+    backupName: 'Solo Guitar',
+    url: 'https://listen.181fm.com/181-classicalguitar_128k.mp3',
+    backupUrl: 'https://live.radioart.com/fSolo_guitar.mp3'
+  },
+  {
+    id: 'bossa',
+    label: 'Bossa Nova',
+    name: 'Smooth Bossa Nova',
+    backupName: 'Radio Art (air)',
+    url: 'https://live.radioart.com/fSmooth_bossa_nova.mp3',
+    backupUrl: 'https://air.radioart.com/fSmooth_bossa_nova.mp3'
+  },
+  {
+    id: 'smoothjazz',
+    label: 'Smooth Jazz',
+    name: 'Smooth Jazz',
+    backupName: 'Jazz Radio Saxo',
+    url: 'https://live.radioart.com/fSmooth_jazz.mp3',
+    backupUrl: 'https://jzr-saxo.ice.infomaniak.ch/jzr-saxo.mp3'
+  },
+  {
+    id: 'piano',
+    label: 'Solo Piano',
+    name: 'Epic Piano',
+    backupName: 'Chillout Piano',
+    url: 'https://stream.epic-piano.com/solo-piano',
+    backupUrl: 'https://stream.epic-piano.com/chillout-piano'
+  },
+  {
+    id: 'ambient',
+    label: 'Ambient / Spa',
+    name: 'SomaFM Drone Zone',
+    backupName: 'SomaFM ice2',
+    url: 'https://ice1.somafm.com/dronezone-128-mp3',
+    backupUrl: 'https://ice2.somafm.com/dronezone-128-mp3'
+  }
+];
 const FLYOUT_DISMISS_MS = 60 * 1000;
 const CALENDAR_DISMISS_MS = 90 * 1000;
 const WORLD_CLOCKS = [
@@ -258,6 +312,23 @@ let flyoutTimer = null;
 let calendarView = localStorage.getItem(CALENDAR_VIEW_KEY) === 'weekly' ? 'weekly' : 'monthly';
 let calendarCursorYmd = '';
 let calendarSelectedYmd = '';
+let radioStationId = localStorage.getItem(RADIO_STATION_KEY) || 'elevator';
+let radioVolume = (() => {
+  const stored = localStorage.getItem(RADIO_VOLUME_KEY);
+  if (stored == null || stored === '') return 50;
+  const raw = Number(stored);
+  return Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 50;
+})();
+let radioStatus = 'paused';
+let radioUsingBackup = false;
+let radioMode = 'stream';
+let radioStallTimer = null;
+let radioSwitching = false;
+let radioPreduck = null;
+let localAudioTracks = [];
+let localAudioOrder = [];
+let localAudioCursor = 0;
+let rainAlert = null;
 let countdowns = [];
 let remoteMenu = { date: '', items: [] };
 let albumPhotos = [];
@@ -1326,6 +1397,7 @@ function renderWeather() {
     }
     forecastHost.appendChild(day);
   });
+  renderRainHeadsUp();
   if (openFlyout === 'weather') renderHourlyForecast();
 }
 
@@ -1347,7 +1419,7 @@ async function fetchWeather(force = false) {
     latitude: String(cfg.lat),
     longitude: String(cfg.lon),
     current: 'temperature_2m,apparent_temperature,weather_code,precipitation_probability,is_day,relative_humidity_2m,wind_speed_10m',
-    hourly: 'temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,relative_humidity_2m',
+    hourly: 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,relative_humidity_2m',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
     timezone: TZ,
     forecast_days: '3',
@@ -1404,6 +1476,61 @@ function currentHourStamp(date) {
   }).formatToParts(date || new Date());
   const get = (type) => (parts.find((part) => part.type === type) || {}).value || '';
   return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:00`;
+}
+
+function hourlyWindow(hours = 12) {
+  const hourly = (weatherData && weatherData.hourly) || {};
+  const times = hourly.time || [];
+  const start = currentHourStamp();
+  let startIdx = times.findIndex((stamp) => stamp >= start);
+  if (startIdx < 0) startIdx = 0;
+  const slice = [];
+  const endIdx = Math.min(times.length, startIdx + hours);
+  for (let i = startIdx; i < endIdx; i += 1) {
+    slice.push({
+      time: times[i],
+      pop: hourly.precipitation_probability && hourly.precipitation_probability[i],
+      precip: hourly.precipitation && hourly.precipitation[i]
+    });
+  }
+  return slice;
+}
+
+function computeRainAlert() {
+  const hours = hourlyWindow(12);
+  if (!hours.length) return null;
+  const now = hours[0];
+  const nowPop = Number(now.pop);
+  const nowPrecip = Number(now.precip);
+  const rainingNow = (Number.isFinite(nowPrecip) && nowPrecip > 0.1) || (Number.isFinite(nowPop) && nowPop >= 50);
+  if (rainingNow) {
+    const pct = Number.isFinite(nowPop) ? `${Math.round(nowPop)}%` : '';
+    return { kind: 'now', label: pct ? `☂ Rain now · ${pct}` : '☂ Rain now', pop: nowPop, time: now.time };
+  }
+  for (let i = 1; i < hours.length; i += 1) {
+    const hour = hours[i];
+    const pop = Number(hour.pop);
+    const precip = Number(hour.precip);
+    if ((Number.isFinite(pop) && pop >= 45) || (Number.isFinite(precip) && precip >= 0.2)) {
+      const when = formatHourLabel(hour.time);
+      const pct = Number.isFinite(pop) ? `${Math.round(pop)}%` : '';
+      return { kind: 'later', label: pct ? `☂ Rain ~${when} · ${pct}` : `☂ Rain ~${when}`, pop, time: hour.time };
+    }
+  }
+  return null;
+}
+
+function renderRainHeadsUp() {
+  const pill = document.getElementById('rain-heads-up');
+  if (!pill) return;
+  rainAlert = computeRainAlert();
+  if (!rainAlert) {
+    pill.hidden = true;
+    pill.textContent = '';
+    return;
+  }
+  pill.hidden = false;
+  pill.textContent = rainAlert.label;
 }
 
 function formatWind(value, units) {
@@ -1796,13 +1923,15 @@ function flyoutElement(name) {
   if (name === 'world') return document.getElementById('world-clock');
   if (name === 'weather') return document.getElementById('hourly-forecast');
   if (name === 'calendar') return document.getElementById('hub-calendar');
+  if (name === 'radio') return document.getElementById('radio-flyout');
   return null;
 }
 
 function flyoutTrigger(name) {
   if (name === 'world') return document.getElementById('btn-clock');
-  if (name === 'weather') return document.getElementById('weather-badge');
+  if (name === 'weather') return document.getElementById('weather-badge') || document.getElementById('rain-heads-up');
   if (name === 'calendar') return document.getElementById('btn-date');
+  if (name === 'radio') return document.getElementById('btn-radio');
   return null;
 }
 
@@ -1811,12 +1940,16 @@ function closeFlyout() {
     clearTimeout(flyoutTimer);
     flyoutTimer = null;
   }
-  ['world', 'weather', 'calendar'].forEach((name) => {
+  ['world', 'weather', 'calendar', 'radio'].forEach((name) => {
     const el = flyoutElement(name);
     if (el) el.hidden = true;
     const btn = flyoutTrigger(name);
     if (btn) btn.setAttribute('aria-expanded', 'false');
   });
+  const rainBtn = document.getElementById('rain-heads-up');
+  if (rainBtn) rainBtn.setAttribute('aria-expanded', 'false');
+  const weatherBtn = document.getElementById('weather-badge');
+  if (weatherBtn) weatherBtn.setAttribute('aria-expanded', 'false');
   openFlyout = null;
 }
 
@@ -1839,9 +1972,14 @@ function openNamedFlyout(name) {
   if (name === 'weather') {
     renderHourlyForecast();
     if (!weatherData || !weatherData.hourly) fetchWeather(true);
+    const rainBtn = document.getElementById('rain-heads-up');
+    if (rainBtn) rainBtn.setAttribute('aria-expanded', 'true');
+    const weatherBtn = document.getElementById('weather-badge');
+    if (weatherBtn) weatherBtn.setAttribute('aria-expanded', 'true');
   }
   if (name === 'calendar') renderCalendarFlyout();
-  ['world', 'weather', 'calendar'].forEach((other) => {
+  if (name === 'radio') renderRadioFlyout();
+  ['world', 'weather', 'calendar', 'radio'].forEach((other) => {
     if (other === name) return;
     const otherEl = flyoutElement(other);
     if (otherEl) otherEl.hidden = true;
@@ -1884,6 +2022,23 @@ function initClockFlyouts() {
       toggleFlyout('weather');
     });
   }
+  const rainBtn = document.getElementById('rain-heads-up');
+  if (rainBtn) {
+    rainBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFlyout('weather');
+    });
+  }
+  const radioBtn = document.getElementById('btn-radio');
+  if (radioBtn) {
+    radioBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    radioBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFlyout('radio');
+    });
+  }
   const closeBtn = document.getElementById('btn-cal-close');
   if (closeBtn) closeBtn.addEventListener('click', (e) => {
     e.preventDefault();
@@ -1901,7 +2056,7 @@ function initClockFlyouts() {
   if (todayBtn) todayBtn.addEventListener('click', () => goCalendarToday());
   document.addEventListener('pointerdown', (e) => {
     if (!openFlyout) return;
-    if (e.target && e.target.closest && e.target.closest('#btn-clock, #btn-date, #weather-badge, .hub-flyout')) return;
+    if (e.target && e.target.closest && e.target.closest('#btn-clock, #btn-date, #weather-badge, #rain-heads-up, #btn-radio, .hub-flyout')) return;
     closeFlyout();
   }, true);
   let photoResizeTimer = null;
@@ -1909,6 +2064,438 @@ function initClockFlyouts() {
     if (photoResizeTimer) clearTimeout(photoResizeTimer);
     photoResizeTimer = setTimeout(() => setPhoto(photoIdx), 150);
   });
+}
+
+
+// --- INSTRUMENTAL RADIO ---
+function radioEl() {
+  return document.getElementById('hub-radio');
+}
+
+function currentRadioStation() {
+  return RADIO_STATIONS.find((station) => station.id === radioStationId) || RADIO_STATIONS[0];
+}
+
+function persistRadioPrefs() {
+  localStorage.setItem(RADIO_STATION_KEY, radioStationId);
+  localStorage.setItem(RADIO_VOLUME_KEY, String(radioVolume));
+}
+
+function setRadioVolume(value) {
+  const next = Math.min(100, Math.max(0, Number(value)));
+  radioVolume = Number.isFinite(next) ? next : 50;
+  persistRadioPrefs();
+  const audio = radioEl();
+  if (audio && radioPreduck == null) audio.volume = radioVolume / 100;
+  const slider = document.getElementById('radio-volume');
+  if (slider && slider.value !== String(Math.round(radioVolume))) slider.value = String(Math.round(radioVolume));
+}
+
+function duckRadio() {
+  const audio = radioEl();
+  if (!audio || audio.paused) return;
+  if (radioPreduck == null) radioPreduck = audio.volume;
+  audio.volume = Math.min(audio.volume, 0.16);
+}
+
+function unduckRadio() {
+  const audio = radioEl();
+  if (audio && radioPreduck != null) audio.volume = radioVolume / 100;
+  radioPreduck = null;
+}
+
+function setRadioStatus(status, detail) {
+  radioStatus = status;
+  const statusEl = document.getElementById('radio-status');
+  const btn = document.getElementById('btn-radio');
+  const playBtn = document.getElementById('btn-radio-play');
+  const labels = {
+    playing: 'Playing',
+    buffering: 'Buffering…',
+    paused: 'Paused',
+    error: detail || 'Stream unavailable'
+  };
+  if (statusEl) {
+    statusEl.textContent = labels[status] || status;
+    statusEl.classList.toggle('is-playing', status === 'playing');
+    statusEl.classList.toggle('is-buffering', status === 'buffering');
+    statusEl.classList.toggle('is-error', status === 'error');
+  }
+  if (btn) {
+    const live = status === 'playing' || status === 'buffering';
+    btn.classList.toggle('is-playing', live);
+    btn.setAttribute('aria-pressed', live ? 'true' : 'false');
+  }
+  if (playBtn) playBtn.textContent = (status === 'playing' || status === 'buffering') ? 'Pause' : 'Play';
+}
+
+function clearRadioStall() {
+  if (radioStallTimer) {
+    clearTimeout(radioStallTimer);
+    radioStallTimer = null;
+  }
+}
+
+function radioFallbackOrError() {
+  clearRadioStall();
+  const station = currentRadioStation();
+  if (radioMode === 'stream' && !radioUsingBackup && station.backupUrl) {
+    radioUsingBackup = true;
+    setRadioStatus('buffering', 'Trying backup…');
+    const statusEl = document.getElementById('radio-status');
+    if (statusEl) statusEl.textContent = 'Trying backup…';
+    startRadioSource(station.backupUrl);
+    return;
+  }
+  setRadioStatus('error');
+}
+
+function startRadioSource(url) {
+  const audio = radioEl();
+  if (!audio || !url) return;
+  radioSwitching = true;
+  clearRadioStall();
+  try { audio.pause(); } catch (err) { /* ignore */ }
+  audio.src = url;
+  audio.volume = radioVolume / 100;
+  const play = audio.play();
+  setRadioStatus('buffering');
+  if (play && typeof play.then === 'function') {
+    play.then(() => { radioSwitching = false; }).catch(() => {
+      radioSwitching = false;
+      if (radioMode === 'stream') radioFallbackOrError();
+      else setRadioStatus('error', 'Unable to play');
+    });
+  } else {
+    radioSwitching = false;
+  }
+  renderRadioFlyout();
+}
+
+function playRadio() {
+  const audio = radioEl();
+  if (!audio) return;
+  if (radioMode === 'local') {
+    if (!localAudioTracks.length) {
+      setRadioStatus('error', 'No local tracks');
+      return;
+    }
+    const track = currentLocalAudio();
+    if (!track) return;
+    if (audio.src === track.url && !audio.error) {
+      audio.volume = radioVolume / 100;
+      audio.play().then(() => setRadioStatus('playing')).catch(() => setRadioStatus('error', 'Unable to play'));
+      return;
+    }
+    startRadioSource(track.url);
+    return;
+  }
+  const station = currentRadioStation();
+  const url = radioUsingBackup ? station.backupUrl : station.url;
+  const src = audio.currentSrc || audio.src || '';
+  if (src && !audio.error && (src === url || src.endsWith(url) || src.includes(url))) {
+    audio.volume = radioVolume / 100;
+    audio.play().then(() => setRadioStatus('playing')).catch(() => radioFallbackOrError());
+    return;
+  }
+  startRadioSource(url);
+}
+
+function pauseRadio() {
+  const audio = radioEl();
+  clearRadioStall();
+  if (audio) {
+    try { audio.pause(); } catch (err) { /* ignore */ }
+  }
+  setRadioStatus('paused');
+}
+
+function toggleRadioPlayback() {
+  const audio = radioEl();
+  if (audio && !audio.paused && radioStatus !== 'paused') pauseRadio();
+  else playRadio();
+}
+
+function selectRadioStation(id) {
+  const station = RADIO_STATIONS.find((item) => item.id === id);
+  if (!station) return;
+  radioMode = 'stream';
+  radioStationId = station.id;
+  radioUsingBackup = false;
+  persistRadioPrefs();
+  playRadio();
+  renderRadioFlyout();
+}
+
+function currentLocalAudio() {
+  if (!localAudioTracks.length) return null;
+  if (!localAudioOrder.length) shuffleLocalAudio();
+  const id = localAudioOrder[localAudioCursor] || localAudioOrder[0];
+  return localAudioTracks.find((track) => track.id === id) || localAudioTracks[0];
+}
+
+function shuffleLocalAudio(avoidId) {
+  const ids = localAudioTracks.map((track) => track.id);
+  for (let i = ids.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = ids[i];
+    ids[i] = ids[j];
+    ids[j] = tmp;
+  }
+  if (avoidId && ids.length > 1 && ids[0] === avoidId) {
+    const swap = ids.findIndex((id) => id !== avoidId);
+    if (swap > 0) {
+      const tmp = ids[0];
+      ids[0] = ids[swap];
+      ids[swap] = tmp;
+    }
+  }
+  localAudioOrder = ids;
+  localAudioCursor = 0;
+}
+
+function playNextLocalAudio() {
+  if (!localAudioTracks.length) return;
+  const last = currentLocalAudio();
+  localAudioCursor += 1;
+  if (localAudioCursor >= localAudioOrder.length) shuffleLocalAudio(last && last.id);
+  const track = currentLocalAudio();
+  if (track) startRadioSource(track.url);
+}
+
+function revokeLocalAudioUrls() {
+  (localAudioTracks || []).forEach((track) => {
+    if (track && track.url && String(track.url).startsWith('blob:')) {
+      try { URL.revokeObjectURL(track.url); } catch (err) { /* ignore */ }
+    }
+  });
+}
+
+function openLocalAudioDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    const req = indexedDB.open(LOCAL_AUDIO_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(LOCAL_AUDIO_STORE)) {
+        db.createObjectStore(LOCAL_AUDIO_STORE, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+  });
+}
+
+async function loadLocalAudio() {
+  revokeLocalAudioUrls();
+  localAudioTracks = [];
+  try {
+    const db = await openLocalAudioDb();
+    const tx = db.transaction(LOCAL_AUDIO_STORE, 'readonly');
+    const rows = await idbRequest(tx.objectStore(LOCAL_AUDIO_STORE).getAll());
+    db.close();
+    const records = (rows || []).slice().sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
+    localAudioTracks = records.map((row) => {
+      if (!row || !row.blob) return null;
+      return {
+        id: row.id,
+        url: URL.createObjectURL(row.blob),
+        name: String(row.name || 'Track').trim() || 'Track'
+      };
+    }).filter(Boolean);
+  } catch (err) {
+    localAudioTracks = [];
+  }
+  return localAudioTracks;
+}
+
+async function addLocalAudio(files) {
+  const list = [...(files || [])].filter((file) => file && file.size > 0 && (
+    (file.type && file.type.startsWith('audio/')) || /\.(mp3|m4a|aac|wav|ogg)$/i.test(file.name || '')
+  ));
+  if (!list.length) return 0;
+  const db = await openLocalAudioDb();
+  const tx = db.transaction(LOCAL_AUDIO_STORE, 'readwrite');
+  const store = tx.objectStore(LOCAL_AUDIO_STORE);
+  const now = Date.now();
+  list.forEach((file, i) => {
+    store.put({
+      id: `audio-${now}-${i}-${Math.random().toString(36).slice(2, 8)}`,
+      blob: file,
+      name: file.name || 'Track',
+      type: file.type || 'audio/mpeg',
+      addedAt: now + i
+    });
+  });
+  await waitForIdbTx(tx);
+  db.close();
+  await loadLocalAudio();
+  radioMode = 'local';
+  shuffleLocalAudio();
+  playRadio();
+  renderRadioFlyout();
+  return list.length;
+}
+
+async function clearLocalAudio() {
+  try {
+    const db = await openLocalAudioDb();
+    const tx = db.transaction(LOCAL_AUDIO_STORE, 'readwrite');
+    tx.objectStore(LOCAL_AUDIO_STORE).clear();
+    await waitForIdbTx(tx);
+    db.close();
+  } catch (err) {
+    // Keep going so in-memory tracks still drop.
+  }
+  if (radioMode === 'local') pauseRadio();
+  revokeLocalAudioUrls();
+  localAudioTracks = [];
+  localAudioOrder = [];
+  localAudioCursor = 0;
+  radioMode = 'stream';
+  renderRadioFlyout();
+}
+
+function renderRadioFlyout() {
+  const nameEl = document.getElementById('radio-station-name');
+  const list = document.getElementById('radio-station-list');
+  const clearBtn = document.getElementById('btn-radio-clear-local');
+  const meta = document.getElementById('radio-local-meta');
+  const slider = document.getElementById('radio-volume');
+  const station = currentRadioStation();
+  if (nameEl) {
+    if (radioMode === 'local') {
+      const track = currentLocalAudio();
+      nameEl.textContent = track ? track.name : 'Local MP3s';
+    } else {
+      nameEl.textContent = radioUsingBackup
+        ? `${station.label} · ${station.backupName || 'Backup'}`
+        : station.label;
+    }
+  }
+  if (slider && slider.value !== String(Math.round(radioVolume))) slider.value = String(Math.round(radioVolume));
+  if (list && !list.childElementCount) {
+    RADIO_STATIONS.forEach((item) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'radio-station-btn';
+      btn.dataset.id = item.id;
+      const label = document.createElement('span');
+      label.className = 'radio-station-label';
+      label.textContent = item.label;
+      const sub = document.createElement('span');
+      sub.className = 'radio-station-meta';
+      sub.textContent = item.name;
+      btn.append(label, sub);
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        selectRadioStation(item.id);
+        armFlyoutTimer('radio');
+      });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  }
+  if (list) {
+    list.querySelectorAll('.radio-station-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', radioMode === 'stream' && btn.dataset.id === radioStationId);
+    });
+  }
+  if (clearBtn) clearBtn.hidden = !localAudioTracks.length;
+  if (meta) {
+    meta.textContent = localAudioTracks.length
+      ? `${localAudioTracks.length} local track${localAudioTracks.length === 1 ? '' : 's'} · shuffled`
+      : '';
+  }
+  setRadioStatus(radioStatus);
+}
+
+function initRadio() {
+  const audio = radioEl();
+  if (audio) {
+    audio.volume = radioVolume / 100;
+    audio.addEventListener('playing', () => {
+      clearRadioStall();
+      radioSwitching = false;
+      setRadioStatus('playing');
+    });
+    audio.addEventListener('waiting', () => {
+      if (radioSwitching || audio.paused) return;
+      setRadioStatus('buffering');
+      clearRadioStall();
+      radioStallTimer = setTimeout(() => radioFallbackOrError(), 8000);
+    });
+    audio.addEventListener('pause', () => {
+      if (radioSwitching) return;
+      if (audio.ended) return;
+      setRadioStatus('paused');
+    });
+    audio.addEventListener('error', () => {
+      if (radioSwitching) return;
+      radioFallbackOrError();
+    });
+    audio.addEventListener('ended', () => {
+      if (radioMode === 'local') playNextLocalAudio();
+    });
+  }
+  const playBtn = document.getElementById('btn-radio-play');
+  if (playBtn) {
+    playBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleRadioPlayback();
+      armFlyoutTimer('radio');
+    });
+  }
+  const slider = document.getElementById('radio-volume');
+  if (slider) {
+    slider.value = String(Math.round(radioVolume));
+    slider.addEventListener('input', (e) => {
+      setRadioVolume(e.target.value);
+      armFlyoutTimer('radio');
+    });
+  }
+  const addBtn = document.getElementById('btn-radio-add-local');
+  if (addBtn) {
+    addBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const input = document.getElementById('local-audio-input');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+      armFlyoutTimer('radio');
+    });
+  }
+  const clearBtn = document.getElementById('btn-radio-clear-local');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (confirm('Clear all local radio tracks from this tablet?')) clearLocalAudio();
+      armFlyoutTimer('radio');
+    });
+  }
+  const input = document.getElementById('local-audio-input');
+  if (input && input.dataset.bound !== '1') {
+    input.dataset.bound = '1';
+    input.addEventListener('change', async () => {
+      const files = input.files;
+      if (!files || !files.length) return;
+      try { await addLocalAudio(files); } catch (err) { /* ignore */ }
+      input.value = '';
+    });
+  }
+  const valid = RADIO_STATIONS.some((station) => station.id === radioStationId);
+  if (!valid) radioStationId = 'elevator';
+  renderRadioFlyout();
+  loadLocalAudio().then(() => renderRadioFlyout()).catch(() => {});
 }
 
 // --- COUNTDOWNS ---
@@ -2144,10 +2731,12 @@ function announceMenuSpeech() {
     const voice = pickSpeechVoice(lang);
     if (voice) utter.voice = voice;
     const resumeAfter = () => holdSlideCycle(5000);
-    utter.onend = resumeAfter;
-    utter.onerror = resumeAfter;
+    const finish = () => { unduckRadio(); resumeAfter(); };
+    utter.onend = finish;
+    utter.onerror = finish;
+    duckRadio();
     const speak = () => {
-      try { speechSynthesis.speak(utter); } catch (err) { /* ignore */ }
+      try { speechSynthesis.speak(utter); } catch (err) { unduckRadio(); }
     };
     if (!(speechSynthesis.getVoices() || []).length) {
       const once = () => { speechSynthesis.removeEventListener('voiceschanged', once); const later = pickSpeechVoice(lang); if (later) utter.voice = later; speak(); };
@@ -2735,6 +3324,7 @@ function toggleHubMenu(name) {
   const willOpen = !isHubMenuOpen(name);
   closeHubMenus();
   if (willOpen) {
+    closeFlyout();
     if (name === 'art') renderArtMenu();
     setHubMenuOpen(name, true);
   }
@@ -3126,7 +3716,7 @@ function displayCareTick() {
 
 function isControlTarget(target) {
   if (!target || !target.closest) return false;
-  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal, #bistro-panel, #menu-chef-stage, #btn-clock, #btn-date, #weather-badge, .hub-flyout, .clock-block'));
+  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, #btn-radio, #rain-heads-up, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal, #bistro-panel, #menu-chef-stage, #btn-clock, #btn-date, #weather-badge, .hub-flyout, .clock-block'));
 }
 
 function onUserActivity(e) {
@@ -3527,6 +4117,14 @@ function attachTestHook() {
     renderCalendarFlyout,
     renderWorldClock,
     renderHourlyForecast,
+    renderRainHeadsUp,
+    playRadio,
+    pauseRadio,
+    toggleRadioPlayback,
+    selectRadioStation,
+    setRadioVolume,
+    addLocalAudio,
+    clearLocalAudio,
     setWeatherData: (data) => {
       weatherData = data;
       renderWeather();
@@ -3535,6 +4133,14 @@ function attachTestHook() {
     getState: () => ({
       isArtMode,
       isMenuView,
+      radioStationId,
+      radioStatus,
+      radioMode,
+      radioVolume,
+      radioUsingBackup,
+      radioSrc: (document.getElementById('hub-radio') || {}).currentSrc || (document.getElementById('hub-radio') || {}).src || '',
+      localAudioCount: localAudioTracks.length,
+      rainAlert,
       openFlyout,
       calendarView,
       calendarCursorYmd,
@@ -3623,6 +4229,7 @@ renderOverview();
 updateSyncStatus();
 initInsightPane();
 initClockFlyouts();
+initRadio();
 initDisplayCare();
 initArtAndPresence();
 initHubMenus();

@@ -41,7 +41,10 @@
             <button type="button" id="btn-date" class="date-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="hub-calendar" title="Calendar">
               <span id="clock-date">Loading date...</span>
             </button>
-            <button type="button" id="weather-badge" class="weather-badge" hidden aria-haspopup="dialog" aria-expanded="false" aria-controls="hourly-forecast" title="Hourly forecast"></button>
+            <div class="weather-cluster">
+              <button type="button" id="weather-badge" class="weather-badge" hidden aria-haspopup="dialog" aria-expanded="false" aria-controls="hourly-forecast" title="Hourly forecast"></button>
+              <button type="button" id="rain-heads-up" class="rain-heads-up" hidden title="Hourly forecast" aria-controls="hourly-forecast"></button>
+            </div>
           </div>
           <div id="world-clock" class="hub-flyout world-clock" hidden role="dialog" aria-label="World clock">
             <div class="hub-flyout-title">World Clock</div>
@@ -125,6 +128,34 @@
                 <button type="button" id="btn-kitchen-view" role="menuitem">View</button>
                 <button type="button" id="btn-kitchen-set" role="menuitem">Set</button>
                 <button type="button" id="btn-kitchen-timer" role="menuitem">Timer</button>
+              </div>
+            </div>
+            <div class="hub-menu" id="radio-menu-wrap">
+              <button id="btn-radio" type="button" title="Radio — instrumental stations, no lyrics" aria-label="Radio" aria-haspopup="dialog" aria-expanded="false" aria-pressed="false">
+                <span class="radio-dot" aria-hidden="true"></span>
+                Radio
+              </button>
+              <div id="radio-flyout" class="hub-flyout radio-flyout" hidden role="dialog" aria-label="Radio">
+                <div class="radio-head">
+                  <div>
+                    <div class="hub-flyout-title">Radio</div>
+                    <div id="radio-station-name" class="radio-station-name">Elevator / Lounge</div>
+                  </div>
+                  <div id="radio-status" class="radio-status">Paused</div>
+                </div>
+                <div class="radio-transport">
+                  <button type="button" id="btn-radio-play" class="radio-play">Play</button>
+                  <label class="radio-volume">
+                    <span>Volume</span>
+                    <input type="range" id="radio-volume" min="0" max="100" value="50" aria-label="Volume" />
+                  </label>
+                </div>
+                <ul id="radio-station-list" class="radio-station-list"></ul>
+                <div class="radio-local">
+                  <button type="button" id="btn-radio-add-local">+ Local MP3s</button>
+                  <button type="button" id="btn-radio-clear-local" class="radio-clear-local" hidden>Clear Local</button>
+                </div>
+                <div id="radio-local-meta" class="radio-local-meta"></div>
               </div>
             </div>
             <button id="btn-presence" type="button" class="btn-presence" title="Presence — keep the screen awake when someone is in front. Uses the camera locally; nothing is recorded or sent." aria-label="Presence" aria-pressed="false">
@@ -234,6 +265,8 @@
 
   <div id="sleep-overlay" class="sleep-overlay" aria-hidden="true"></div>
   <input type="file" id="local-photo-input" accept="image/*" multiple hidden />
+  <input type="file" id="local-audio-input" accept="audio/mpeg,audio/mp3,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/*" multiple hidden />
+  <audio id="hub-radio" preload="none"></audio>
 
   <script src="app.js"></script>
 </body>
