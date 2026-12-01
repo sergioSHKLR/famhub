@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-hub-v14';
+const CACHE_NAME = 'family-hub-v15';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v1';
 const ASSETS = [
   './',

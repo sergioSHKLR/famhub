@@ -1,3 +1,5 @@
+const APP_VERSION = 'v15';
+const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v1';
 const DAILY_WORD_VIDEOS = [
@@ -302,6 +304,24 @@ const COLUMN_FADE_MS = 800;
 const NIGHT_START_HOUR = 22;
 const NIGHT_END_HOUR = 6;
 const PRESENCE_KEY = 'hub_presence_enabled';
+const CHEF_VOICE_KEY = 'famhub_chef_voice';
+const CHEF_PITCH_KEY = 'famhub_chef_pitch';
+const CHEF_RATE_KEY = 'famhub_chef_rate';
+const CHEF_PITCH_DEFAULT = 0.66;
+const CHEF_RATE_DEFAULT = 0.97;
+const CHEF_PITCH_PRESETS = [0.66, 0.74, 0.88];
+const CHEF_RATE_PRESETS = [0.97, 0.90, 1.04];
+const PRESENCE_STATUS_LABELS = {
+  off: 'Off',
+  on: 'On',
+  present: 'Present',
+  sleep: 'Sleeping',
+  denied: 'Camera denied',
+  nocamera: 'No camera',
+  unsupported: 'Unsupported',
+  nowake: 'On (no Wake Lock)',
+  error: 'Error'
+};
 const PRESENCE_POLL_MS = 550;
 const PRESENCE_IDLE_MS = 180 * 1000;
 const PRESENCE_W = 160;
@@ -2046,6 +2066,7 @@ function armFlyoutTimer(name) {
 
 function openNamedFlyout(name) {
   closeHubMenus();
+  if (typeof closeSettings === 'function') closeSettings();
   if (openFlyout && openFlyout !== name) closeFlyout();
   const el = flyoutElement(name);
   if (!el) return;
@@ -2868,29 +2889,118 @@ function pickSpeechVoice(lang) {
   return regional || null;
 }
 
-const ITALIAN_MALE_VOICE_HINTS = ['luca', 'diego', 'cosimo', 'giuseppe', 'benigno', 'calimero', 'google italiano'];
+const ITALIAN_MALE_VOICE_HINTS = [
+  'it-it-x-itc', 'it-it-x-itd', 'itc-local', 'itd-local',
+  'diego', 'luca', 'cosimo', 'giorgio', 'gianni', 'male', 'maschile',
+  'giuseppe', 'benigno', 'calimero', 'google italiano'
+];
+const ITALIAN_FEMALE_VOICE_HINTS = [
+  'it-it-x-ita', 'it-it-x-itb', 'alice', 'federica', 'paola', 'elsa', 'female', 'femminile'
+];
 
 function isItalianVoice(voice) {
   const lang = String((voice && voice.lang) || '').toLowerCase().replace('_', '-');
   return lang === 'it' || lang === 'it-it' || lang.startsWith('it-');
 }
 
-function pickItalianVoice() {
-  if (!window.speechSynthesis || typeof speechSynthesis.getVoices !== 'function') return null;
-  const voices = (speechSynthesis.getVoices() || []).filter(isItalianVoice);
-  if (!voices.length) return null;
-  const named = voices.find((voice) => {
-    const name = String(voice.name || '').toLowerCase();
-    return ITALIAN_MALE_VOICE_HINTS.some((hint) => name.includes(hint));
+function voiceSearchBlob(voice) {
+  return `${(voice && voice.name) || ''} ${(voice && voice.voiceURI) || ''} ${(voice && voice.lang) || ''}`.toLowerCase();
+}
+
+function scoreItalianVoice(voice) {
+  if (!voice || !isItalianVoice(voice)) return -1000;
+  const blob = voiceSearchBlob(voice);
+  let score = 10;
+  ITALIAN_MALE_VOICE_HINTS.forEach((hint) => { if (blob.includes(hint)) score += 50; });
+  ITALIAN_FEMALE_VOICE_HINTS.forEach((hint) => { if (blob.includes(hint)) score -= 80; });
+  if (voice.localService) score += 20;
+  else score -= 4;
+  if (/neural|natural/.test(blob)) score += 8;
+  const lang = String(voice.lang || '').toLowerCase().replace('_', '-');
+  if (lang === 'it-it') score += 4;
+  return score;
+}
+
+function listItalianVoices(voices) {
+  const source = Array.isArray(voices)
+    ? voices
+    : ((window.speechSynthesis && typeof speechSynthesis.getVoices === 'function') ? (speechSynthesis.getVoices() || []) : []);
+  return source.filter(isItalianVoice).slice().sort((a, b) => scoreItalianVoice(b) - scoreItalianVoice(a));
+}
+
+function pickItalianVoice(voices) {
+  const ranked = listItalianVoices(voices);
+  return ranked[0] || null;
+}
+
+function resolveChefVoice(voices) {
+  const settings = getChefVoiceSettings();
+  const list = Array.isArray(voices)
+    ? voices
+    : ((window.speechSynthesis && typeof speechSynthesis.getVoices === 'function') ? (speechSynthesis.getVoices() || []) : []);
+  if (settings.voiceId && settings.voiceId !== 'auto') {
+    const chosen = list.find((voice) => (voice.voiceURI || voice.name) === settings.voiceId);
+    if (chosen) return chosen;
+  }
+  return pickItalianVoice(list) || pickSpeechVoice('it-IT');
+}
+
+function nearestChefPreset(value, presets, fallback) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  let best = fallback;
+  let delta = Infinity;
+  presets.forEach((preset) => {
+    const d = Math.abs(preset - num);
+    if (d < delta) {
+      best = preset;
+      delta = d;
+    }
   });
-  return named || voices[0];
+  return delta <= 0.02 ? best : fallback;
+}
+
+function getChefVoiceSettings() {
+  let voiceId = 'auto';
+  try { voiceId = localStorage.getItem(CHEF_VOICE_KEY) || 'auto'; } catch (err) { voiceId = 'auto'; }
+  let pitch = CHEF_PITCH_DEFAULT;
+  let rate = CHEF_RATE_DEFAULT;
+  try { pitch = nearestChefPreset(localStorage.getItem(CHEF_PITCH_KEY), CHEF_PITCH_PRESETS, CHEF_PITCH_DEFAULT); } catch (err) {}
+  try { rate = nearestChefPreset(localStorage.getItem(CHEF_RATE_KEY), CHEF_RATE_PRESETS, CHEF_RATE_DEFAULT); } catch (err) {}
+  return { voiceId, pitch, rate };
+}
+
+function saveChefVoiceSettings(partial) {
+  const next = { ...getChefVoiceSettings(), ...(partial || {}) };
+  try {
+    localStorage.setItem(CHEF_VOICE_KEY, next.voiceId || 'auto');
+    localStorage.setItem(CHEF_PITCH_KEY, String(next.pitch));
+    localStorage.setItem(CHEF_RATE_KEY, String(next.rate));
+  } catch (err) { /* ignore quota */ }
+  renderChefVoiceSettings();
+  return getChefVoiceSettings();
+}
+
+function cleanMenuSpeechItem(line) {
+  return String(line || '')
+    .replace(/^[•●▪◦*\-–—]+\s*/g, '')
+    .replace(/[()[\]{}]/g, ' ')
+    .replace(/[/\\]+/g, ', ')
+    .replace(/:/g, ',')
+    .replace(/[•●▪*]/g, ' ')
+    .replace(/\s+,/g, ',')
+    .replace(/,\s*/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^,|,$/g, '')
+    .trim();
 }
 
 function menuAnnouncementText(items, placeholder) {
-  if (placeholder) return 'Ecco qua! Il menù di oggi ancora non è stato definito. Buon appetito!';
-  const dishes = items.map((line) => String(line || '').trim()).filter(Boolean).join('. ').replace(/[.]+$/g, '');
-  if (!dishes) return 'Ecco qua! Il menù di oggi ancora non è stato definito. Buon appetito!';
-  return `Ecco qua! Il menù di oggi: ${dishes}. Buon appetito!`;
+  if (placeholder) return 'Ecco qua, il menù di oggi. Ancora non è stato definito. Buon appetito!';
+  const dishes = (items || []).map(cleanMenuSpeechItem).filter(Boolean);
+  if (!dishes.length) return 'Ecco qua, il menù di oggi. Ancora non è stato definito. Buon appetito!';
+  return `Ecco qua, il menù di oggi. ${dishes.join(', ')}. Buon appetito!`;
 }
 
 function stopMenuSpeech() {
@@ -2901,17 +3011,14 @@ function stopMenuSpeech() {
   }
 }
 
-function announceMenuSpeech() {
-  if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
-    return { lang: 'it-IT', pitch: 0.80, rate: 0.90, spoken: false };
-  }
-  const items = getTodaysMenuItems();
-  const placeholder = isMenuPlaceholder(items);
-  const detected = placeholder ? 'en-US' : detectMenuLanguage(items.join(' '));
-  const text = menuAnnouncementText(items, placeholder);
+function speakChefUtterance(text, options = {}) {
+  const settings = getChefVoiceSettings();
   const lang = 'it-IT';
-  const pitch = 0.80;
-  const rate = 0.90;
+  const pitch = settings.pitch;
+  const rate = settings.rate;
+  if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+    return { lang, pitch, rate, spoken: false, text, voiceName: null, voiceId: settings.voiceId };
+  }
   try {
     stopMenuSpeech();
     const utter = new SpeechSynthesisUtterance(text);
@@ -2919,15 +3026,15 @@ function announceMenuSpeech() {
     utter.pitch = pitch;
     utter.rate = rate;
     const assignVoice = () => {
-      const voice = pickItalianVoice() || pickSpeechVoice(detected);
+      const voice = resolveChefVoice() || pickSpeechVoice(options.fallbackLang || 'it-IT');
       if (voice) utter.voice = voice;
     };
     assignVoice();
-    const resumeAfter = () => holdSlideCycle(5000);
+    const resumeAfter = () => { if (options.hold !== false) holdSlideCycle(5000); };
     const finish = () => { unduckRadio(); resumeAfter(); };
     utter.onend = finish;
     utter.onerror = finish;
-    duckRadio();
+    if (options.duck !== false) duckRadio();
     const speak = () => {
       try { speechSynthesis.speak(utter); } catch (err) { unduckRadio(); }
     };
@@ -2938,10 +3045,36 @@ function announceMenuSpeech() {
     } else {
       speak();
     }
-    return { lang: utter.lang, pitch: utter.pitch, rate: utter.rate, spoken: true, text };
+    const voice = utter.voice || resolveChefVoice();
+    return {
+      lang: utter.lang,
+      pitch: utter.pitch,
+      rate: utter.rate,
+      spoken: true,
+      text,
+      voiceName: voice ? (voice.name || '') : null,
+      voiceURI: voice ? (voice.voiceURI || '') : null,
+      voiceId: settings.voiceId
+    };
   } catch (err) {
-    return { lang, pitch, rate, spoken: false };
+    return { lang, pitch, rate, spoken: false, text, voiceName: null, voiceId: settings.voiceId };
   }
+}
+
+function announceMenuSpeech() {
+  if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+    const settings = getChefVoiceSettings();
+    return { lang: 'it-IT', pitch: settings.pitch, rate: settings.rate, spoken: false };
+  }
+  const items = getTodaysMenuItems();
+  const placeholder = isMenuPlaceholder(items);
+  const detected = placeholder ? 'en-US' : detectMenuLanguage(items.join(' '));
+  const text = menuAnnouncementText(items, placeholder);
+  return speakChefUtterance(text, { fallbackLang: detected });
+}
+
+function testChefVoice() {
+  return speakChefUtterance('Ecco qua, il menù di oggi. Risotto ai funghi, insalata mista. Buon appetito!');
 }
 
 function showMenuSlideAndHold(ms) {
@@ -3446,6 +3579,7 @@ function addTimerMinute() {
 }
 
 function openTimerOverlay() {
+  if (typeof closeSettings === 'function') closeSettings();
   const overlay = document.getElementById('timer-overlay');
   if (!overlay) return;
   overlay.hidden = false;
@@ -3710,6 +3844,11 @@ function initHubMenus() {
   }, true);
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    if (isSettingsOpen()) {
+      e.preventDefault();
+      closeSettings();
+      return;
+    }
     if (isHubMenuOpen('art') || isHubMenuOpen('kitchen')) {
       e.preventDefault();
       closeHubMenus();
@@ -3910,7 +4049,7 @@ function displayCareTick() {
 
 function isControlTarget(target) {
   if (!target || !target.closest) return false;
-  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, #btn-radio, #rain-heads-up, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal, #bistro-panel, #menu-chef-stage, #btn-clock, #btn-date, #weather-badge, .hub-flyout, .clock-block, #daily-word-card, #daily-video-overlay'));
+  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, #btn-radio, #btn-settings, #rain-heads-up, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal, #bistro-panel, #menu-chef-stage, #btn-clock, #btn-date, #weather-badge, .hub-flyout, .clock-block, #daily-word-card, #daily-video-overlay, #settings-overlay'));
 }
 
 function onUserActivity(e) {
@@ -4035,9 +4174,7 @@ function frameStats(gray) {
   return { mean, contrast };
 }
 
-function setPresenceStatus(status) {
-  presenceStatus = status;
-  const btn = document.getElementById('btn-presence');
+function applyPresenceButtonState(btn, status) {
   if (!btn) return;
   btn.classList.remove('is-on', 'is-present', 'is-sleep', 'is-error');
   const on = presenceEnabled && (status === 'on' || status === 'present' || status === 'sleep' || status === 'nowake');
@@ -4049,7 +4186,17 @@ function setPresenceStatus(status) {
     btn.classList.add('is-on');
   }
   btn.setAttribute('aria-pressed', presenceEnabled ? 'true' : 'false');
-  btn.title = PRESENCE_TITLES[status] || PRESENCE_TITLES.off;
+}
+
+function setPresenceStatus(status) {
+  presenceStatus = status;
+  const btn = document.getElementById('btn-presence');
+  applyPresenceButtonState(btn, status);
+  if (btn) btn.title = PRESENCE_TITLES[status] || PRESENCE_TITLES.off;
+  const settingsBtn = document.getElementById('btn-settings-presence');
+  applyPresenceButtonState(settingsBtn, status);
+  const label = document.getElementById('settings-presence-status');
+  if (label) label.textContent = PRESENCE_STATUS_LABELS[status] || PRESENCE_STATUS_LABELS.off;
 }
 
 async function requestWakeLock() {
@@ -4295,6 +4442,21 @@ function attachTestHook() {
     closeMenuView,
     detectMenuLanguage,
     announceMenuSpeech,
+    testChefVoice,
+    pickItalianVoice,
+    scoreItalianVoice,
+    listItalianVoices,
+    cleanMenuSpeechItem,
+    menuAnnouncementText,
+    getChefVoiceSettings,
+    saveChefVoiceSettings,
+    openSettings,
+    closeSettings,
+    isSettingsOpen,
+    refreshAppUpdate,
+    clearDailyVideoCache,
+    renderSettingsStorage,
+    APP_VERSION,
     setArtTheme,
     photoList,
     getDailyWordEntry,
@@ -4359,9 +4521,13 @@ function attachTestHook() {
       artTheme,
       dailyWord: getDailyWordEntry(),
       dailyWordReady,
+      dailyVideoCacheState,
       dailyVideoOpen: Boolean(document.getElementById('daily-video-overlay') && !document.getElementById('daily-video-overlay').hidden),
       presenceEnabled,
       presenceStatus,
+      appVersion: APP_VERSION,
+      settingsOpen: isSettingsOpen(),
+      chefVoice: getChefVoiceSettings(),
       slideIdx,
       weatherConfig,
       weatherData,
@@ -4423,6 +4589,7 @@ document.getElementById('event-form').onsubmit = (e) => {
 
 // --- DAILY WORD (Jesus quote + one cached Bible video per day) ---
 let dailyWordReady = false;
+let dailyVideoCacheState = 'missing';
 let dailyVideoObjectUrl = null;
 let dailyVideoCacheTask = null;
 
@@ -4437,12 +4604,19 @@ function getDailyWordEntry(ymd) {
   return DAILY_WORD_VIDEOS[dailyWordIndex(ymd)] || DAILY_WORD_VIDEOS[0] || null;
 }
 
-function setDailyWordReady(ready) {
-  dailyWordReady = Boolean(ready);
+function setDailyVideoCacheState(state) {
+  dailyVideoCacheState = state === 'ready' || state === 'caching' ? state : 'missing';
+  dailyWordReady = dailyVideoCacheState === 'ready';
   const card = document.getElementById('daily-word-card');
   const action = document.getElementById('daily-word-action');
   if (card) card.classList.toggle('is-ready', dailyWordReady);
   if (action) action.textContent = dailyWordReady ? '▶ Watch · Ready' : '▶ Watch';
+  renderSettingsStorage();
+}
+
+function setDailyWordReady(ready) {
+  if (ready) setDailyVideoCacheState('ready');
+  else if (dailyVideoCacheState !== 'caching') setDailyVideoCacheState('missing');
 }
 
 function renderDailyWord() {
@@ -4463,7 +4637,7 @@ function renderDailyWord() {
 
 async function syncDailyVideoCache() {
   if (!window.caches || typeof caches.open !== 'function') {
-    setDailyWordReady(false);
+    setDailyVideoCacheState('missing');
     return null;
   }
   const entry = getDailyWordEntry();
@@ -4474,20 +4648,20 @@ async function syncDailyVideoCache() {
     await Promise.all(keys.filter((req) => req.url !== entry.url).map((req) => cache.delete(req)));
     const hit = await cache.match(entry.url);
     if (hit) {
-      setDailyWordReady(true);
+      setDailyVideoCacheState('ready');
       return hit;
     }
-    setDailyWordReady(false);
     if (dailyVideoCacheTask) return dailyVideoCacheTask;
+    setDailyVideoCacheState('caching');
     dailyVideoCacheTask = (async () => {
       try {
         const res = await fetch(entry.url, { mode: 'cors' });
         if (!res || !res.ok) throw new Error('Daily video fetch failed');
         await cache.put(entry.url, res.clone());
-        setDailyWordReady(true);
+        setDailyVideoCacheState('ready');
         return res;
       } catch (err) {
-        setDailyWordReady(false);
+        setDailyVideoCacheState('missing');
         return null;
       } finally {
         dailyVideoCacheTask = null;
@@ -4495,7 +4669,7 @@ async function syncDailyVideoCache() {
     })();
     return dailyVideoCacheTask;
   } catch (err) {
-    setDailyWordReady(false);
+    setDailyVideoCacheState('missing');
     return null;
   }
 }
@@ -4516,6 +4690,7 @@ async function openDailyWordVideo() {
   if (typeof stopRadio === 'function') stopRadio();
   if (typeof closeFlyout === 'function') closeFlyout();
   if (typeof closeHubMenus === 'function') closeHubMenus();
+  if (typeof closeSettings === 'function') closeSettings();
   revokeDailyVideoUrl();
   if (caption) caption.textContent = `${entry.title} · ${entry.reference}`;
   overlay.hidden = false;
@@ -4580,6 +4755,195 @@ function initDailyWord() {
   });
 }
 
+function isSettingsOpen() {
+  const overlay = document.getElementById('settings-overlay');
+  return Boolean(overlay && !overlay.hidden);
+}
+
+function renderAppVersion() {
+  const badge = document.getElementById('app-version-badge');
+  if (badge) badge.textContent = APP_VERSION;
+  const label = document.getElementById('settings-app-version');
+  if (label) label.textContent = `Famhub ${APP_VERSION}`;
+}
+
+function videoCacheStatusLabel() {
+  if (dailyVideoCacheState === 'ready') return 'Ready';
+  if (dailyVideoCacheState === 'caching') return 'Caching';
+  return 'Not cached';
+}
+
+function renderSettingsStorage() {
+  const photos = document.getElementById('settings-storage-photos');
+  const audio = document.getElementById('settings-storage-audio');
+  const video = document.getElementById('settings-storage-video');
+  const photoCount = (typeof personalPhotoList === 'function') ? personalPhotoList().length : 0;
+  const audioCount = Array.isArray(localAudioTracks) ? localAudioTracks.length : 0;
+  if (photos) photos.textContent = `Local Photos: Personal (${photoCount})`;
+  if (audio) audio.textContent = `Local MP3s: ${audioCount}`;
+  if (video) video.textContent = `Today's Cached Video: ${videoCacheStatusLabel()}`;
+}
+
+function renderChefVoiceSettings() {
+  const select = document.getElementById('chef-voice-select');
+  const settings = getChefVoiceSettings();
+  if (select) {
+    const voices = listItalianVoices();
+    const current = select.value || settings.voiceId || 'auto';
+    select.innerHTML = '';
+    const auto = document.createElement('option');
+    auto.value = 'auto';
+    auto.textContent = 'Auto (Best Male Italian)';
+    select.appendChild(auto);
+    voices.forEach((voice) => {
+      const opt = document.createElement('option');
+      opt.value = voice.voiceURI || voice.name;
+      const local = voice.localService ? ' · Local' : '';
+      opt.textContent = `${voice.name || voice.voiceURI}${local}`;
+      select.appendChild(opt);
+    });
+    const valid = [auto.value, ...voices.map((voice) => voice.voiceURI || voice.name)];
+    select.value = valid.includes(settings.voiceId) ? settings.voiceId : (valid.includes(current) ? current : 'auto');
+  }
+  document.querySelectorAll('[data-chef-pitch]').forEach((btn) => {
+    btn.classList.toggle('is-active', Number(btn.dataset.chefPitch) === settings.pitch);
+  });
+  document.querySelectorAll('[data-chef-rate]').forEach((btn) => {
+    btn.classList.toggle('is-active', Number(btn.dataset.chefRate) === settings.rate);
+  });
+}
+
+function closeSettings() {
+  const overlay = document.getElementById('settings-overlay');
+  const btn = document.getElementById('btn-settings');
+  if (overlay) overlay.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('settings-open');
+}
+
+function openSettings() {
+  closeHubMenus();
+  if (typeof closeFlyout === 'function') closeFlyout();
+  if (typeof closeDailyWordVideo === 'function') closeDailyWordVideo();
+  if (typeof closeTimerOverlay === 'function') closeTimerOverlay();
+  renderAppVersion();
+  renderSettingsStorage();
+  renderChefVoiceSettings();
+  const overlay = document.getElementById('settings-overlay');
+  const btn = document.getElementById('btn-settings');
+  if (overlay) overlay.hidden = false;
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+  document.body.classList.add('settings-open');
+}
+
+function toggleSettings() {
+  if (isSettingsOpen()) closeSettings();
+  else openSettings();
+}
+
+async function refreshAppUpdate(options = {}) {
+  const reload = options.reload !== false;
+  try {
+    if (window.caches && typeof caches.keys === 'function') {
+      const keys = await caches.keys();
+      await Promise.all(keys
+        .filter((key) => key !== DAILY_VIDEO_CACHE && key !== STATIC_CACHE_NAME)
+        .map((key) => caches.delete(key)));
+    }
+    if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((reg) => {
+        try { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (err) {}
+        return reg.update ? reg.update() : Promise.resolve();
+      }));
+    }
+  } catch (err) {
+    // Still reload so the tablet can pick up the latest GitHub Pages assets.
+  }
+  if (reload) window.location.reload();
+  return { reloaded: reload };
+}
+
+async function clearDailyVideoCache() {
+  try {
+    if (window.caches && typeof caches.delete === 'function') {
+      await caches.delete(DAILY_VIDEO_CACHE);
+    }
+  } catch (err) { /* ignore */ }
+  dailyVideoCacheTask = null;
+  setDailyVideoCacheState('missing');
+  renderSettingsStorage();
+  return { cleared: true };
+}
+
+function initSettings() {
+  renderAppVersion();
+  renderSettingsStorage();
+  renderChefVoiceSettings();
+  const openBtn = document.getElementById('btn-settings');
+  if (openBtn) {
+    openBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    openBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleSettings();
+    });
+  }
+  const closeBtn = document.getElementById('btn-settings-close');
+  if (closeBtn) closeBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeSettings();
+  });
+  const backdrop = document.getElementById('settings-backdrop');
+  if (backdrop) backdrop.addEventListener('click', () => closeSettings());
+  const updateBtn = document.getElementById('btn-app-update');
+  if (updateBtn) updateBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    refreshAppUpdate({ reload: true });
+  });
+  const presenceBtn = document.getElementById('btn-settings-presence');
+  if (presenceBtn) {
+    presenceBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      togglePresence();
+    });
+  }
+  const clearVideo = document.getElementById('btn-clear-video-cache');
+  if (clearVideo) clearVideo.addEventListener('click', (e) => {
+    e.preventDefault();
+    clearDailyVideoCache();
+  });
+  const voiceSelect = document.getElementById('chef-voice-select');
+  if (voiceSelect) {
+    voiceSelect.addEventListener('change', () => {
+      saveChefVoiceSettings({ voiceId: voiceSelect.value || 'auto' });
+    });
+  }
+  document.querySelectorAll('[data-chef-pitch]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      saveChefVoiceSettings({ pitch: Number(btn.dataset.chefPitch) });
+    });
+  });
+  document.querySelectorAll('[data-chef-rate]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      saveChefVoiceSettings({ rate: Number(btn.dataset.chefRate) });
+    });
+  });
+  const testBtn = document.getElementById('btn-test-chef-voice');
+  if (testBtn) testBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    testChefVoice();
+  });
+  if (window.speechSynthesis && typeof speechSynthesis.addEventListener === 'function') {
+    speechSynthesis.addEventListener('voiceschanged', () => renderChefVoiceSettings());
+  }
+  setPresenceStatus(presenceStatus);
+}
+
 // Boot
 updateClock();
 setInterval(updateClock, 1000);
@@ -4608,6 +4972,7 @@ initRoutinesForm();
 initTimer();
 initWeather();
 initDailyWord();
+initSettings();
 attachTestHook();
 loadRemoteData();
 setInterval(loadRemoteData, DATA_REFRESH_MS);

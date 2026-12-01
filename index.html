@@ -126,6 +126,7 @@
               <span class="sync-dot" aria-hidden="true"></span>
               <span id="sync-label">Waiting for sync</span>
             </span>
+            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v15</span>
           </div>
           <div class="controls">
             <div class="hub-menu" id="art-menu-wrap">
@@ -171,6 +172,10 @@
             <button id="btn-presence" type="button" class="btn-presence" title="Presence — keep the screen awake when someone is in front. Uses the camera locally; nothing is recorded or sent." aria-label="Presence" aria-pressed="false">
               <span id="presence-dot" class="presence-dot" aria-hidden="true"></span>
               Presence
+            </button>
+            <button id="btn-settings" type="button" class="btn-settings" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-overlay">
+              <span aria-hidden="true">⚙</span>
+              Settings
             </button>
           </div>
         </div>
@@ -279,6 +284,66 @@
     <div id="daily-video-backdrop" class="daily-video-backdrop" aria-hidden="true"></div>
     <video id="daily-video" controls playsinline preload="metadata"></video>
     <div id="daily-video-caption" class="daily-video-caption"></div>
+  </div>
+
+  <div id="settings-overlay" class="settings-overlay" hidden>
+    <div id="settings-backdrop" class="settings-backdrop" aria-hidden="true"></div>
+    <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <header class="settings-head">
+        <h3 id="settings-title">Settings</h3>
+        <button type="button" id="btn-settings-close" class="settings-close" aria-label="Close settings">✕</button>
+      </header>
+      <div class="settings-body">
+        <section class="settings-section" id="settings-version-section">
+          <h4>App Version &amp; Update</h4>
+          <div id="settings-app-version" class="settings-version">Famhub v15</div>
+          <button type="button" id="btn-app-update">Refresh / Update App</button>
+        </section>
+        <section class="settings-section" id="settings-presence-section">
+          <h4>Presence</h4>
+          <div class="settings-presence-row">
+            <button type="button" id="btn-settings-presence" class="settings-presence-btn" aria-pressed="false">
+              <span class="presence-dot" aria-hidden="true"></span>
+              <span id="settings-presence-label">Camera Wake/Sleep</span>
+            </button>
+            <span id="settings-presence-status" class="settings-presence-status">Off</span>
+          </div>
+        </section>
+        <section class="settings-section" id="settings-storage-section">
+          <h4>Local Storage</h4>
+          <ul class="settings-storage-list">
+            <li id="settings-storage-photos">Local Photos: Personal (0)</li>
+            <li id="settings-storage-audio">Local MP3s: 0</li>
+            <li id="settings-storage-video">Today's Cached Video: Not cached</li>
+          </ul>
+          <button type="button" id="btn-clear-video-cache">Clear Video Cache</button>
+        </section>
+        <section class="settings-section" id="settings-chef-section">
+          <h4>Chef Voice</h4>
+          <label class="settings-field">
+            <span>Voice</span>
+            <select id="chef-voice-select" aria-label="Chef voice"></select>
+          </label>
+          <div class="settings-presets">
+            <span>Pitch</span>
+            <div class="settings-preset-group" role="group" aria-label="Chef pitch">
+              <button type="button" data-chef-pitch="0.66">Deep</button>
+              <button type="button" data-chef-pitch="0.74">Baritone</button>
+              <button type="button" data-chef-pitch="0.88">Normal</button>
+            </div>
+          </div>
+          <div class="settings-presets">
+            <span>Speed</span>
+            <div class="settings-preset-group" role="group" aria-label="Chef speed">
+              <button type="button" data-chef-rate="0.97">Smooth</button>
+              <button type="button" data-chef-rate="0.90">Relaxed</button>
+              <button type="button" data-chef-rate="1.04">Brisk</button>
+            </div>
+          </div>
+          <button type="button" id="btn-test-chef-voice">▶ Test Chef Voice</button>
+        </section>
+      </div>
+    </div>
   </div>
 
   <div id="sleep-overlay" class="sleep-overlay" aria-hidden="true"></div>
