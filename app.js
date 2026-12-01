@@ -1,4 +1,4 @@
-const APP_VERSION = 'v16';
+const APP_VERSION = 'v17';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
@@ -277,6 +277,22 @@ const WORLD_CLOCKS = [
 ];
 const WEATHER_CACHE_KEY = 'hub_weather';
 const MENU_KEY = 'hub_menu';
+const MEAL_SLOTS = ['breakfast', 'lunch', 'snack', 'dinner'];
+const MEAL_LABELS = { breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Snack', dinner: 'Dinner' };
+const MEAL_TIME_DEFAULTS = { breakfast: '08:00', lunch: '12:30', snack: '16:00', dinner: '19:00' };
+const MEAL_TIMES_KEY = 'famhub_meal_times';
+const CHEF_ANNOUNCE_KEY = 'famhub_chef_announce';
+const CHEF_ANNOUNCED_KEY = 'famhub_chef_announced';
+const SHEET_MENU_ID = '1_BkWdAxuXqGmGT1pQ8jjk7AvqBVFkKO2YF_LS2jxAUM';
+const SHEET_MENU_TABS = ['Form Responses 1', 'Menu'];
+const SHEET_POLL_MS = 3 * 60 * 1000;
+const CHEF_CLIPS = {
+  'menu-ready': 'assets/audio/chef/menu-ready.mp3',
+  breakfast: 'assets/audio/chef/breakfast-10min.mp3',
+  lunch: 'assets/audio/chef/lunch-10min.mp3',
+  snack: 'assets/audio/chef/snack-10min.mp3',
+  dinner: 'assets/audio/chef/dinner-10min.mp3'
+};
 const ART_THEME_KEY = 'hub_art_theme';
 const ROUTINES_EXTRA_KEY = 'hub_routines_extra';
 const ROUTINES_HIDDEN_KEY = 'hub_routines_hidden';
@@ -417,7 +433,13 @@ let localAudioOrder = [];
 let localAudioCursor = 0;
 let rainAlert = null;
 let countdowns = [];
-let remoteMenu = { date: '', items: [] };
+let remoteMenu = { date: '', items: [], meals: { breakfast: [], lunch: [], snack: [], dinner: [] } };
+let highlightedMeal = null;
+let chefResumeRadio = false;
+let lastChefClip = null;
+let chefToastTimer = null;
+let mealAnnounceTimer = null;
+let sheetMenuTimer = null;
 let albumPhotos = [];
 let localPhotos = [];
 let localPhotosReady = false;
@@ -579,6 +601,30 @@ function paintPhotoLayer(url, isPortrait, token) {
   });
 }
 
+function isRawPhotoName(name) {
+  const raw = String(name || '').trim();
+  if (!raw) return true;
+  const base = raw.replace(/\.[a-z0-9]{2,5}$/i, '').trim();
+  if (!base) return true;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(base)) return true;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(base)) return true;
+  if (/^[0-9a-f]{16,}$/i.test(base)) return true;
+  if (/^(IMG|PXL|DSC|DCIM|PIC|PHOTO|MOV|VID)[_-]?\d/i.test(base)) return true;
+  if (/^local-\d+/i.test(base)) return true;
+  if (/^\d{8,}([_-]\d+)*$/i.test(base)) return true;
+  return false;
+}
+
+function displayPhotoCaption(photo) {
+  if (!photo) return '';
+  const raw = String(photo.caption || photo.label || photo.name || '').trim();
+  if (photo.local || photo.personal) {
+    return isRawPhotoName(raw) || !raw ? 'Personal' : raw;
+  }
+  if (isRawPhotoName(raw)) return 'Personal';
+  return raw;
+}
+
 function setPhoto(index) {
   const list = photoList();
   if (!list.length) return;
@@ -587,7 +633,7 @@ function setPhoto(index) {
   const url = resolvePhotoUrl(current.url || current.src || '');
   if (!url) return;
   const caption = document.getElementById('photo-caption');
-  if (caption) caption.textContent = current.caption || current.label || '';
+  if (caption) caption.textContent = displayPhotoCaption(current);
   const token = ++photoLoadToken;
   const probe = new Image();
   probe.onload = () => {
@@ -669,13 +715,13 @@ function normColor(color) {
   return hex.toLowerCase();
 }
 
-function todayYmd() {
+function todayYmd(date) {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: TZ,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
-  }).format(new Date());
+  }).format(date ? new Date(date) : new Date());
 }
 
 function ymdValue(ymd) {
@@ -1254,12 +1300,116 @@ async function initLocalPhotos() {
   onLocalPhotosChanged();
 }
 
+function emptyMealSlots() {
+  return { breakfast: [], lunch: [], snack: [], dinner: [] };
+}
+
+function flattenMealDishes(meals) {
+  const lines = [];
+  MEAL_SLOTS.forEach((slot) => {
+    (meals && meals[slot] ? meals[slot] : []).forEach((line) => {
+      const text = String(line || '').trim();
+      if (text) lines.push(text);
+    });
+  });
+  return lines;
+}
+
+function normalizeMealSlot(value) {
+  const s = String(value || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
+  if (!s) return null;
+  if (/^(breakfast|colazione)\b/.test(s) || s === 'breakfast') return 'breakfast';
+  if (/^(lunch|pranzo|almoco|almoço)\b/.test(s) || s === 'lunch') return 'lunch';
+  if (/^(snack|merenda|afternoon|afternoon snack|lanche)\b/.test(s) || /merenda|afternoon/.test(s)) return 'snack';
+  if (/^(dinner|cena|jantar)\b/.test(s) || s === 'dinner') return 'dinner';
+  if (s === 'breakfast') return 'breakfast';
+  return null;
+}
+
+function mealHeadingSlot(line) {
+  const text = String(line || '').trim();
+  if (!text) return null;
+  if (text.length > 28 && /\s/.test(text) && !/:$/.test(text)) return null;
+  const cleaned = text.replace(/[:.]+$/, '');
+  return normalizeMealSlot(cleaned);
+}
+
+function parseLegacyMenuItems(items) {
+  const meals = emptyMealSlots();
+  let current = 'lunch';
+  (items || []).forEach((line) => {
+    const text = String(line || '').trim();
+    if (!text) return;
+    const heading = mealHeadingSlot(text);
+    if (heading && text.length <= 28) {
+      current = heading;
+      return;
+    }
+    meals[current].push(text);
+  });
+  return meals;
+}
+
+function normalizeMenuRecord(raw, date) {
+  const ymd = date || todayYmd();
+  if (!raw || typeof raw !== 'object' || String(raw.date || '') !== ymd) {
+    return { date: ymd, meals: emptyMealSlots(), mealUpdatedAt: {}, items: [] };
+  }
+  const meals = emptyMealSlots();
+  if (raw.meals && typeof raw.meals === 'object') {
+    MEAL_SLOTS.forEach((slot) => {
+      meals[slot] = Array.isArray(raw.meals[slot])
+        ? raw.meals[slot].map((line) => String(line || '').trim()).filter(Boolean)
+        : [];
+    });
+  } else {
+    Object.assign(meals, parseLegacyMenuItems(raw.items || []));
+  }
+  const mealUpdatedAt = {};
+  if (raw.mealUpdatedAt && typeof raw.mealUpdatedAt === 'object') {
+    MEAL_SLOTS.forEach((slot) => {
+      const n = Number(raw.mealUpdatedAt[slot]);
+      if (Number.isFinite(n) && n > 0) mealUpdatedAt[slot] = n;
+    });
+  }
+  return { date: ymd, meals, mealUpdatedAt, items: flattenMealDishes(meals) };
+}
+
+function readStoredMenu(date) {
+  return normalizeMenuRecord(readJsonKey(MENU_KEY, null), date || todayYmd());
+}
+
+function writeStoredMenu(record) {
+  const next = normalizeMenuRecord({ ...(record || {}), date: (record && record.date) || todayYmd() }, (record && record.date) || todayYmd());
+  localStorage.setItem(MENU_KEY, JSON.stringify(next));
+  return next;
+}
+
+function getTodaysMeals(date) {
+  const ymd = date || todayYmd();
+  const local = readStoredMenu(ymd);
+  if (flattenMealDishes(local.meals).length) return local.meals;
+  if (remoteMenu && remoteMenu.date === ymd) {
+    const remote = normalizeMenuRecord(remoteMenu, ymd);
+    if (flattenMealDishes(remote.meals).length) return remote.meals;
+  }
+  return emptyMealSlots();
+}
+
+function mealHasDishes(slot, date) {
+  const meals = getTodaysMeals(date);
+  return Boolean(meals[slot] && meals[slot].length);
+}
+
 function mergeMenu(remote) {
-  if (!remote || typeof remote !== 'object') return { date: '', items: [] };
+  if (!remote || typeof remote !== 'object') return { date: '', items: [], meals: emptyMealSlots(), mealUpdatedAt: {} };
+  const date = String(remote.date || '').trim();
+  if (remote.meals && typeof remote.meals === 'object') return normalizeMenuRecord({ ...remote, date }, date || todayYmd());
   const items = Array.isArray(remote.items)
     ? remote.items.map((line) => String(line || '').trim()).filter(Boolean)
     : [];
-  return { date: String(remote.date || '').trim(), items };
+  const meals = parseLegacyMenuItems(items);
+  return { date, items: flattenMealDishes(meals), meals, mealUpdatedAt: {} };
 }
 
 function readJsonKey(key, fallback) {
@@ -2734,15 +2884,7 @@ function renderCountdowns() {
 
 // --- TODAY'S MENU ---
 function getTodaysMenuItems() {
-  const today = todayYmd();
-  const stored = readJsonKey(MENU_KEY, null);
-  if (stored && stored.date === today && Array.isArray(stored.items)) {
-    return stored.items.map((line) => String(line || '').trim()).filter(Boolean);
-  }
-  if (remoteMenu && remoteMenu.date === today && Array.isArray(remoteMenu.items)) {
-    return remoteMenu.items.map((line) => String(line || '').trim()).filter(Boolean);
-  }
-  return [];
+  return flattenMealDishes(getTodaysMeals());
 }
 
 function isMenuPlaceholder(items) {
@@ -2753,13 +2895,33 @@ function isMenuPlaceholder(items) {
 function menuDisplayState() {
   const items = getTodaysMenuItems();
   const placeholder = isMenuPlaceholder(items);
-  return { items, placeholder, lines: placeholder ? MENU_PLACEHOLDER_LINES : items };
+  const meals = getTodaysMeals();
+  const lines = [];
+  if (!placeholder) {
+    MEAL_SLOTS.forEach((slot) => {
+      const dishes = meals[slot] || [];
+      if (!dishes.length) return;
+      lines.push({ text: MEAL_LABELS[slot], role: 'heading', slot });
+      dishes.forEach((dish) => lines.push({ text: dish, role: 'dish', slot }));
+    });
+  }
+  return {
+    items,
+    placeholder,
+    meals,
+    lines: placeholder ? MENU_PLACEHOLDER_LINES.map((text) => ({ text, role: 'placeholder' })) : lines
+  };
 }
 
 function currentMenuLanguage() {
   const { items, placeholder } = menuDisplayState();
   if (placeholder) return 'en-US';
   return detectMenuLanguage(items.join(' '));
+}
+
+function chalkLineText(line) {
+  if (line && typeof line === 'object') return String(line.text || '');
+  return String(line || '');
 }
 
 function fillChalkHost(host, lines, mode) {
@@ -2770,10 +2932,14 @@ function fillChalkHost(host, lines, mode) {
     scribbleChalkLines(host, lines);
     return;
   }
-  lines.forEach((line) => {
+  (lines || []).forEach((line) => {
     const row = document.createElement('span');
+    const meta = line && typeof line === 'object' ? line : { text: line };
     row.className = 'chalk-line';
-    row.textContent = line;
+    if (meta.role === 'heading') row.classList.add('is-heading');
+    if (meta.slot) row.dataset.slot = meta.slot;
+    if (meta.slot && meta.slot === highlightedMeal) row.classList.add('is-highlight');
+    row.textContent = chalkLineText(meta);
     host.appendChild(row);
   });
 }
@@ -2806,10 +2972,14 @@ function renderMenu(mode = 'fade') {
 
 function scribbleChalkLines(host, lines) {
   let delay = 0.08;
-  lines.forEach((line) => {
+  (lines || []).forEach((line) => {
+    const meta = line && typeof line === 'object' ? line : { text: line };
     const row = document.createElement('span');
     row.className = 'chalk-line';
-    const chars = Array.from(String(line || ''));
+    if (meta.role === 'heading') row.classList.add('is-heading');
+    if (meta.slot) row.dataset.slot = meta.slot;
+    if (meta.slot && meta.slot === highlightedMeal) row.classList.add('is-highlight');
+    const chars = Array.from(chalkLineText(meta));
     chars.forEach((ch) => {
       const span = document.createElement('span');
       span.className = 'chalk-char';
@@ -3010,6 +3180,7 @@ function stopMenuSpeech() {
   } catch (err) {
     // Speech can be unavailable or already cancelled.
   }
+  stopChefAudio({ resume: true });
 }
 
 function speakChefUtterance(text, options = {}) {
@@ -3086,8 +3257,9 @@ function showMenuSlideAndHold(ms) {
 }
 
 function playChefAnnouncement() {
+  highlightedMeal = null;
   renderMenu('scribble');
-  return announceMenuSpeech();
+  return playChefClip('menu-ready', { toast: 'Il menù di oggi è pronto!' });
 }
 
 let chefLoopBound = false;
@@ -3182,18 +3354,56 @@ function playKitchenView() {
   openMenuView({ announce: true });
 }
 
-function saveMenuItems(items) {
-  const clean = (items || []).map((line) => String(line || '').trim()).filter(Boolean);
-  localStorage.setItem(MENU_KEY, JSON.stringify({ date: todayYmd(), items: clean }));
+function saveMenuMeals(meals, options = {}) {
+  const ymd = options.date || todayYmd();
+  const current = readStoredMenu(ymd);
+  const nextMeals = emptyMealSlots();
+  MEAL_SLOTS.forEach((slot) => {
+    const source = meals && Object.prototype.hasOwnProperty.call(meals, slot) ? meals[slot] : current.meals[slot];
+    nextMeals[slot] = (source || []).map((line) => String(line || '').trim()).filter(Boolean);
+  });
+  const now = Number(options.updatedAt) || Date.now();
+  const mealUpdatedAt = { ...(current.mealUpdatedAt || {}) };
+  const touch = options.touchSlots || (options.touchAll ? MEAL_SLOTS : null);
+  if (touch && touch.length) {
+    touch.forEach((slot) => { mealUpdatedAt[slot] = now; });
+  }
+  const record = writeStoredMenu({ date: ymd, meals: nextMeals, mealUpdatedAt });
   renderMenu();
+  return record;
+}
+
+function saveMenuItems(items) {
+  saveMenuMeals(parseLegacyMenuItems(items), { touchAll: true });
+}
+
+function readMenuSlotInputs() {
+  const meals = emptyMealSlots();
+  MEAL_SLOTS.forEach((slot) => {
+    const input = document.getElementById(`menu-input-${slot}`);
+    const text = input ? input.value : '';
+    meals[slot] = String(text || '').split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  });
+  return meals;
+}
+
+function writeMenuSlotInputs(meals) {
+  MEAL_SLOTS.forEach((slot) => {
+    const input = document.getElementById(`menu-input-${slot}`);
+    if (input) input.value = (meals && meals[slot] ? meals[slot] : []).join('\n');
+  });
 }
 
 function openMenuEditor() {
   const modal = document.getElementById('menu-modal');
   const input = document.getElementById('menu-input');
   if (!modal || !input) return;
-  const items = getTodaysMenuItems();
-  input.value = isMenuPlaceholder(items) ? '' : items.join('\n');
+  const meals = getTodaysMeals();
+  writeMenuSlotInputs(meals);
+  if (input) {
+    const items = getTodaysMenuItems();
+    input.value = isMenuPlaceholder(items) ? '' : items.join('\n');
+  }
   if (typeof modal.showModal === 'function') modal.showModal();
   else modal.setAttribute('open', '');
   setTimeout(() => input.focus(), 30);
@@ -3252,16 +3462,16 @@ function initMenuEditor() {
   const clear = document.getElementById('btn-clear-menu');
   if (clear) {
     clear.addEventListener('click', () => {
+      writeMenuSlotInputs(emptyMealSlots());
       if (input) input.value = '';
-      saveMenuItems([]);
+      saveMenuMeals(emptyMealSlots(), { touchAll: true });
       closeMenuEditor();
     });
   }
   if (form) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const lines = (input ? input.value : '').split(/\n+/);
-      saveMenuItems(lines);
+      saveMenuMeals(readMenuSlotInputs(), { touchAll: true });
       closeMenuEditor();
     });
   }
@@ -4050,7 +4260,7 @@ function displayCareTick() {
 
 function isControlTarget(target) {
   if (!target || !target.closest) return false;
-  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, #btn-radio, #btn-settings, #rain-heads-up, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal, #bistro-panel, #menu-chef-stage, #btn-clock, #btn-date, #weather-badge, .hub-flyout, .clock-block, #daily-word-card, #daily-video-overlay, #settings-overlay'));
+  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, #btn-radio, #btn-settings, #rain-heads-up, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal, #bistro-panel, #menu-chef-stage, #btn-clock, #btn-date, #weather-badge, .hub-flyout, .clock-block, #daily-word-card, #daily-video-overlay, #settings-overlay, #chef-toast'));
 }
 
 function onUserActivity(e) {
@@ -4451,6 +4661,27 @@ function attachTestHook() {
     menuAnnouncementText,
     getChefVoiceSettings,
     saveChefVoiceSettings,
+    playChefClip,
+    playChefAnnouncement,
+    playMealAnnouncement,
+    checkMealAnnouncements,
+    mealAnnouncementDue,
+    chefClipUrl,
+    getTodaysMeals,
+    saveMenuMeals,
+    saveMenuItems,
+    getMealTimes,
+    setMealTimes,
+    isChefAnnounceEnabled,
+    setChefAnnounceEnabled,
+    readChefAnnounced,
+    writeChefAnnounced,
+    parseGvizResponse,
+    extractSheetMenuRows,
+    applySheetMenuRows,
+    normalizeMealSlot,
+    displayPhotoCaption,
+    isRawPhotoName,
     openSettings,
     closeSettings,
     isSettingsOpen,
@@ -4535,6 +4766,11 @@ function attachTestHook() {
       countdowns,
       routines,
       menuItems: getTodaysMenuItems(),
+      meals: getTodaysMeals(),
+      mealTimes: getMealTimes(),
+      chefAnnounceEnabled: isChefAnnounceEnabled(),
+      lastChefClip,
+      highlightedMeal,
       menuLanguage: detectMenuLanguage(getTodaysMenuItems().join(' ')),
       timerRunning,
       timerDone,
@@ -4839,7 +5075,7 @@ function openSettings() {
   if (typeof closeTimerOverlay === 'function') closeTimerOverlay();
   renderAppVersion();
   renderSettingsStorage();
-  renderChefVoiceSettings();
+  renderMealSettings();
   const overlay = document.getElementById('settings-overlay');
   const btn = document.getElementById('btn-settings');
   if (overlay) overlay.hidden = false;
@@ -4887,10 +5123,362 @@ async function clearDailyVideoCache() {
   return { cleared: true };
 }
 
+function chefClipUrl(clip) {
+  if (clip === 'menu-ready') return CHEF_CLIPS['menu-ready'];
+  if (MEAL_SLOTS.includes(clip)) return CHEF_CLIPS[clip];
+  return CHEF_CLIPS[clip] || '';
+}
+
+function chefAudioEl() {
+  return document.getElementById('chef-audio');
+}
+
+function hideChefToast() {
+  const el = document.getElementById('chef-toast');
+  if (chefToastTimer) {
+    clearTimeout(chefToastTimer);
+    chefToastTimer = null;
+  }
+  if (el) {
+    el.hidden = true;
+    el.classList.remove('is-visible');
+    el.textContent = '';
+  }
+}
+
+function showChefToast(message) {
+  const el = document.getElementById('chef-toast');
+  if (!el || !message) return;
+  el.textContent = message;
+  el.hidden = false;
+  el.classList.add('is-visible');
+  if (chefToastTimer) clearTimeout(chefToastTimer);
+  chefToastTimer = setTimeout(() => hideChefToast(), 8000);
+}
+
+function stopChefAudio(options = {}) {
+  const audio = chefAudioEl();
+  if (audio) {
+    try { audio.pause(); } catch (err) { /* ignore */ }
+    try { audio.removeAttribute('src'); audio.load(); } catch (err) { /* ignore */ }
+  }
+  hideChefToast();
+  if (options.resume !== false && chefResumeRadio) {
+    chefResumeRadio = false;
+    try { playRadio(); } catch (err) { /* ignore */ }
+  }
+}
+
+function playChefClip(clip, options = {}) {
+  const url = chefClipUrl(clip);
+  lastChefClip = { clip, url, at: Date.now() };
+  if (options.highlightSlot) highlightedMeal = options.highlightSlot;
+  if (options.openMenu) {
+    if (typeof closeSettings === 'function') closeSettings();
+    openMenuView({ announce: false });
+    renderMenu();
+  }
+  if (options.toast) showChefToast(options.toast);
+  const audio = chefAudioEl();
+  if (!audio || !url) return lastChefClip;
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (err) { /* ignore */ }
+  try { audio.pause(); } catch (err) { /* ignore */ }
+  const radio = typeof radioEl === 'function' ? radioEl() : document.getElementById('hub-radio');
+  const radioPlaying = Boolean(radio && !radio.paused && radioStatus === 'playing');
+  if (radioPlaying) {
+    chefResumeRadio = true;
+    try { pauseRadio(); } catch (err) { /* ignore */ }
+  }
+  const finish = () => {
+    if (chefResumeRadio) {
+      chefResumeRadio = false;
+      try { playRadio(); } catch (err) { /* ignore */ }
+    }
+  };
+  audio.onended = finish;
+  audio.onerror = finish;
+  audio.src = url;
+  try { audio.load(); } catch (err) { /* ignore */ }
+  const play = audio.play();
+  if (play && typeof play.catch === 'function') play.catch(() => finish());
+  return lastChefClip;
+}
+
+function mealAnnouncementToast(slot) {
+  const labels = {
+    breakfast: 'Breakfast in 10 minutes',
+    lunch: 'Lunch in 10 minutes — tutti a tavola!',
+    snack: 'Snack in 10 minutes',
+    dinner: 'Dinner in 10 minutes — tutti a tavola!'
+  };
+  return labels[slot] || 'Tutti a tavola!';
+}
+
+function playMealAnnouncement(slot) {
+  if (!MEAL_SLOTS.includes(slot)) return null;
+  highlightedMeal = slot;
+  return playChefClip(slot, {
+    highlightSlot: slot,
+    openMenu: true,
+    toast: mealAnnouncementToast(slot)
+  });
+}
+
+function isChefAnnounceEnabled() {
+  try {
+    const raw = localStorage.getItem(CHEF_ANNOUNCE_KEY);
+    if (raw == null || raw === '') return true;
+    return raw !== 'false';
+  } catch (err) {
+    return true;
+  }
+}
+
+function setChefAnnounceEnabled(on) {
+  try { localStorage.setItem(CHEF_ANNOUNCE_KEY, on ? 'true' : 'false'); } catch (err) { /* ignore */ }
+  renderMealSettings();
+  return isChefAnnounceEnabled();
+}
+
+function parseTimeInput(value, fallback) {
+  const m = String(value || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return fallback;
+  const hh = Math.min(23, Math.max(0, Number(m[1])));
+  const mm = Math.min(59, Math.max(0, Number(m[2])));
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+function getMealTimes() {
+  const stored = readJsonKey(MEAL_TIMES_KEY, null) || {};
+  const times = { ...MEAL_TIME_DEFAULTS };
+  MEAL_SLOTS.forEach((slot) => {
+    times[slot] = parseTimeInput(stored[slot], MEAL_TIME_DEFAULTS[slot]);
+  });
+  return times;
+}
+
+function setMealTimes(partial) {
+  const times = { ...getMealTimes(), ...(partial || {}) };
+  MEAL_SLOTS.forEach((slot) => {
+    times[slot] = parseTimeInput(times[slot], MEAL_TIME_DEFAULTS[slot]);
+  });
+  try { localStorage.setItem(MEAL_TIMES_KEY, JSON.stringify(times)); } catch (err) { /* ignore */ }
+  renderMealSettings();
+  return times;
+}
+
+function minutesFromHhmm(value) {
+  const parsed = parseTimeInput(value, '00:00');
+  const [hh, mm] = parsed.split(':').map(Number);
+  return hh * 60 + mm;
+}
+
+function localMinutes(date) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date ? new Date(date) : new Date());
+  const hour = Number((parts.find((p) => p.type === 'hour') || {}).value);
+  const minute = Number((parts.find((p) => p.type === 'minute') || {}).value);
+  return hour * 60 + minute;
+}
+
+function readChefAnnounced(date) {
+  const ymd = date || todayYmd();
+  const raw = readJsonKey(CHEF_ANNOUNCED_KEY, null);
+  if (!raw || raw.date !== ymd || typeof raw !== 'object') {
+    return { date: ymd, breakfast: false, lunch: false, snack: false, dinner: false };
+  }
+  const next = { date: ymd };
+  MEAL_SLOTS.forEach((slot) => { next[slot] = raw[slot] === true; });
+  return next;
+}
+
+function writeChefAnnounced(state) {
+  try { localStorage.setItem(CHEF_ANNOUNCED_KEY, JSON.stringify(state)); } catch (err) { /* ignore */ }
+  return state;
+}
+
+function mealAnnouncementDue(slot, now, announced) {
+  if (!MEAL_SLOTS.includes(slot)) return false;
+  if (announced && announced[slot]) return false;
+  if (!mealHasDishes(slot, todayYmd(now))) return false;
+  const mealMin = minutesFromHhmm(getMealTimes()[slot]);
+  const t10 = mealMin - 10;
+  const nowMin = localMinutes(now);
+  return nowMin >= t10 && nowMin < mealMin;
+}
+
+function checkMealAnnouncements(now, options = {}) {
+  const date = now ? new Date(now) : new Date();
+  const ymd = todayYmd(date);
+  const play = options.play !== false;
+  if (options.forceEnabled !== true && !isChefAnnounceEnabled()) return [];
+  const announced = readChefAnnounced(ymd);
+  const fired = [];
+  MEAL_SLOTS.forEach((slot) => {
+    if (!mealAnnouncementDue(slot, date, announced)) return;
+    announced[slot] = true;
+    fired.push({ slot, clip: chefClipUrl(slot), url: chefClipUrl(slot) });
+    if (play) playMealAnnouncement(slot);
+  });
+  if (fired.length) writeChefAnnounced(announced);
+  return fired;
+}
+
+function renderMealSettings() {
+  const toggle = document.getElementById('chef-announce-toggle');
+  if (toggle) toggle.checked = isChefAnnounceEnabled();
+  const times = getMealTimes();
+  MEAL_SLOTS.forEach((slot) => {
+    const input = document.getElementById(`meal-time-${slot}`);
+    if (input) input.value = times[slot];
+  });
+}
+
+function initMealAnnouncements() {
+  renderMealSettings();
+  if (mealAnnounceTimer) clearInterval(mealAnnounceTimer);
+  mealAnnounceTimer = setInterval(() => {
+    try { checkMealAnnouncements(new Date(), { play: true }); } catch (err) { /* keep the dashboard running */ }
+  }, 20000);
+  try { checkMealAnnouncements(new Date(), { play: true }); } catch (err) { /* ignore */ }
+}
+
+function gvizUrl(sheet, handler) {
+  const tqx = handler ? `responseHandler:${handler}` : 'out:json';
+  return `https://docs.google.com/spreadsheets/d/${SHEET_MENU_ID}/gviz/tq?tqx=${encodeURIComponent(tqx)}&sheet=${encodeURIComponent(sheet)}`;
+}
+
+function parseGvizResponse(text) {
+  try {
+    const raw = String(text || '').trim();
+    if (!raw) return null;
+    const start = raw.indexOf('{');
+    const end = raw.lastIndexOf('}');
+    if (start < 0 || end <= start) return null;
+    const data = JSON.parse(raw.slice(start, end + 1));
+    if (!data || data.status === 'error' || !data.table) return null;
+    return data;
+  } catch (err) {
+    return null;
+  }
+}
+
+function gvizCell(row, index) {
+  if (index == null || index < 0 || !row || !Array.isArray(row.c)) return '';
+  const cell = row.c[index];
+  if (!cell) return '';
+  if (cell.v != null && cell.v !== '') return cell.v;
+  return cell.f != null ? cell.f : '';
+}
+
+function parseSheetTimestamp(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.getTime();
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    if (value > 1e11) return value;
+    if (value > 1e9) return value * 1000;
+    return Date.UTC(1899, 11, 30) + value * 86400000;
+  }
+  const s = String(value || '').trim();
+  if (!s) return 0;
+  const m = s.match(/^Date\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d+),\s*(\d+),\s*(\d+))?\)$/);
+  if (m) return new Date(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0)).getTime();
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+}
+
+function findSheetColumn(labels, aliases) {
+  for (let i = 0; i < labels.length; i += 1) {
+    if (aliases.some((name) => labels[i] === name || labels[i].includes(name))) return i;
+  }
+  return -1;
+}
+
+function extractSheetMenuRows(data) {
+  const table = data && data.table;
+  if (!table || !Array.isArray(table.rows)) return [];
+  const labels = (table.cols || []).map((col) => String((col && (col.label || col.id)) || '').trim().toLowerCase());
+  const tsIdx = findSheetColumn(labels, ['timestamp', 'date', 'data', 'hora', 'time']);
+  const mealIdx = findSheetColumn(labels, ['meal', 'refeição', 'refeicao', 'slot', 'type', 'refeicao']);
+  const dishIdx = findSheetColumn(labels, ['dish', 'dishes', 'item', 'menu', 'prato', 'food', 'pratos']);
+  if (mealIdx < 0 || dishIdx < 0) return [];
+  return table.rows.map((row) => {
+    const timestamp = parseSheetTimestamp(gvizCell(row, tsIdx));
+    const meal = normalizeMealSlot(gvizCell(row, mealIdx));
+    const dish = String(gvizCell(row, dishIdx) || '').trim();
+    return { timestamp, meal, dish };
+  }).filter((row) => row.meal && row.dish);
+}
+
+function applySheetMenuRows(rows, now) {
+  const date = now ? new Date(now) : new Date();
+  const ymd = todayYmd(date);
+  const todays = (rows || []).filter((row) => row.timestamp && todayYmd(row.timestamp) === ymd);
+  if (!todays.length) return { updated: [], date: ymd };
+  const current = readStoredMenu(ymd);
+  const nextMeals = { ...current.meals };
+  const mealUpdatedAt = { ...(current.mealUpdatedAt || {}) };
+  const updated = [];
+  MEAL_SLOTS.forEach((slot) => {
+    const slotRows = todays.filter((row) => row.meal === slot);
+    if (!slotRows.length) return;
+    const latest = Math.max(...slotRows.map((row) => row.timestamp));
+    const localAt = Number(mealUpdatedAt[slot] || 0);
+    if (localAt && latest <= localAt) return;
+    nextMeals[slot] = slotRows.map((row) => row.dish);
+    mealUpdatedAt[slot] = latest;
+    updated.push(slot);
+  });
+  if (updated.length) writeStoredMenu({ date: ymd, meals: nextMeals, mealUpdatedAt });
+  if (updated.length) renderMenu();
+  return { updated, date: ymd };
+}
+
+async function fetchSheetMenu(sheet) {
+  try {
+    const res = await fetch(gvizUrl(sheet, 'famhubMenuSync'), { cache: 'no-store', mode: 'cors' });
+    if (!res || !res.ok) return null;
+    const text = await res.text();
+    return parseGvizResponse(text);
+  } catch (err) {
+    return null;
+  }
+}
+
+async function pollSheetMenu() {
+  try {
+    for (const sheet of SHEET_MENU_TABS) {
+      const data = await fetchSheetMenu(sheet);
+      if (!data) continue;
+      const rows = extractSheetMenuRows(data);
+      if (!rows.length && !data.table) continue;
+      return applySheetMenuRows(rows);
+    }
+  } catch (err) {
+    // Private, blocked, or offline sheets must fail silently.
+  }
+  return null;
+}
+
+function initSheetMenuSync() {
+  const hubTest = (() => {
+    try { return new URLSearchParams(window.location.search).has('hubtest'); }
+    catch (err) { return false; }
+  })();
+  if (hubTest) return;
+  const tick = () => { pollSheetMenu().catch(() => {}); };
+  tick();
+  if (sheetMenuTimer) clearInterval(sheetMenuTimer);
+  sheetMenuTimer = setInterval(tick, SHEET_POLL_MS);
+}
+
 function initSettings() {
   renderAppVersion();
   renderSettingsStorage();
-  renderChefVoiceSettings();
+  renderMealSettings();
   const openBtn = document.getElementById('btn-settings');
   if (openBtn) {
     openBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -4926,32 +5514,27 @@ function initSettings() {
     e.preventDefault();
     clearDailyVideoCache();
   });
-  const voiceSelect = document.getElementById('chef-voice-select');
-  if (voiceSelect) {
-    voiceSelect.addEventListener('change', () => {
-      saveChefVoiceSettings({ voiceId: voiceSelect.value || 'auto' });
+  const announceToggle = document.getElementById('chef-announce-toggle');
+  if (announceToggle) {
+    announceToggle.addEventListener('change', () => {
+      setChefAnnounceEnabled(announceToggle.checked);
     });
   }
-  document.querySelectorAll('[data-chef-pitch]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      saveChefVoiceSettings({ pitch: Number(btn.dataset.chefPitch) });
+  MEAL_SLOTS.forEach((slot) => {
+    const input = document.getElementById(`meal-time-${slot}`);
+    if (!input) return;
+    input.addEventListener('change', () => {
+      setMealTimes({ [slot]: input.value });
     });
   });
-  document.querySelectorAll('[data-chef-rate]').forEach((btn) => {
+  document.querySelectorAll('[data-chef-clip]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
-      saveChefVoiceSettings({ rate: Number(btn.dataset.chefRate) });
+      const clip = btn.dataset.chefClip;
+      if (clip === 'menu-ready') playChefClip('menu-ready', { toast: 'Il menù di oggi è pronto!' });
+      else playChefClip(clip, { toast: mealAnnouncementToast(clip) });
     });
   });
-  const testBtn = document.getElementById('btn-test-chef-voice');
-  if (testBtn) testBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    testChefVoice();
-  });
-  if (window.speechSynthesis && typeof speechSynthesis.addEventListener === 'function') {
-    speechSynthesis.addEventListener('voiceschanged', () => renderChefVoiceSettings());
-  }
   setPresenceStatus(presenceStatus);
 }
 
@@ -4984,6 +5567,8 @@ initTimer();
 initWeather();
 initDailyWord();
 initSettings();
+initMealAnnouncements();
+initSheetMenuSync();
 attachTestHook();
 loadRemoteData();
 setInterval(loadRemoteData, DATA_REFRESH_MS);

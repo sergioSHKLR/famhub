@@ -2634,3 +2634,155 @@ body.menu-view-active .rain-heads-up {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Meal-slot menu editor */
+.menu-slot-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  margin: 10px 0 14px;
+}
+
+.menu-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.menu-slot textarea {
+  width: 100%;
+  min-height: 3.4em;
+  resize: vertical;
+  font: inherit;
+  font-size: 0.92rem;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.chalk-line.is-heading {
+  margin-top: 0.35em;
+  font-size: 0.82em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.84;
+}
+
+.chalk-line.is-heading:first-child {
+  margin-top: 0;
+}
+
+.chalk-line.is-highlight {
+  color: #f6e2b3;
+  text-shadow:
+    0 0 8px rgba(246, 226, 179, 0.45),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.settings-section-wide {
+  grid-column: 1 / -1;
+}
+
+.settings-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.settings-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: #e8c36a;
+}
+
+.settings-meal-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  width: 100%;
+}
+
+.settings-meal-times label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.settings-meal-times input[type="time"] {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 0.86rem;
+  color-scheme: dark;
+}
+
+.settings-chef-tests {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.settings-chef-tests span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+
+.settings-chef-tests button {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+}
+
+.chef-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 48;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 226, 179, 0.35);
+  background: rgba(28, 22, 14, 0.92);
+  color: #f6e2b3;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.chef-toast[hidden] {
+  display: none;
+}
+
+@media (max-height: 700px) {
+  .menu-slot textarea {
+    min-height: 2.8em;
+  }
+  .settings-meal-times {
+    gap: 6px 10px;
+  }
+}

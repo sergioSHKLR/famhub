@@ -1,0 +1,4 @@
+Famhub Italian chef announcements
+Voice: Microsoft Edge neural TTS, it-IT-GiuseppeMultilingualNeural
+Pitch -8Hz, rate -4%, then ffmpeg loudnorm I=-16:TP=-1.5:LRA=11, 96 kbps mono 44.1 kHz.
+Clips are for private family-tablet playback on this dashboard only.

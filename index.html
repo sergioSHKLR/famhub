@@ -126,7 +126,7 @@
               <span class="sync-dot" aria-hidden="true"></span>
               <span id="sync-label">Waiting for sync</span>
             </span>
-            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v16</span>
+            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v17</span>
           </div>
           <div class="controls">
             <div class="hub-menu" id="art-menu-wrap">
@@ -249,8 +249,22 @@
   <dialog id="menu-modal">
     <form id="menu-form" method="dialog">
       <h3>Today's Menu</h3>
-      <p class="modal-hint">One dish per line. Saved on this tablet and cleared each midnight.</p>
-      <textarea id="menu-input" rows="6" placeholder="e.g. Feijoada&#10;Rice &amp; farofa&#10;Orange slices"></textarea>
+      <p class="modal-hint">Add dishes for each meal. Saved on this tablet and cleared each midnight.</p>
+      <div class="menu-slot-grid">
+        <label class="menu-slot">Breakfast
+          <textarea id="menu-input-breakfast" rows="2" placeholder="e.g. Pão e café"></textarea>
+        </label>
+        <label class="menu-slot">Lunch
+          <textarea id="menu-input-lunch" rows="2" placeholder="e.g. Feijoada"></textarea>
+        </label>
+        <label class="menu-slot">Snack
+          <textarea id="menu-input-snack" rows="2" placeholder="e.g. Fruit and cake"></textarea>
+        </label>
+        <label class="menu-slot">Dinner
+          <textarea id="menu-input-dinner" rows="2" placeholder="e.g. Grilled fish"></textarea>
+        </label>
+      </div>
+      <textarea id="menu-input" hidden rows="2" aria-hidden="true"></textarea>
       <div class="modal-actions">
         <button type="button" id="btn-clear-menu">Clear</button>
         <button type="button" id="btn-cancel-menu">Cancel</button>
@@ -296,7 +310,7 @@
       <div class="settings-body">
         <section class="settings-section" id="settings-version-section">
           <h4>App Version &amp; Update</h4>
-          <div id="settings-app-version" class="settings-version">Famhub v16</div>
+          <div id="settings-app-version" class="settings-version">Famhub v17</div>
           <button type="button" id="btn-app-update">Refresh / Update App</button>
         </section>
         <section class="settings-section" id="settings-presence-section">
@@ -318,29 +332,25 @@
           </ul>
           <button type="button" id="btn-clear-video-cache">Clear Video Cache</button>
         </section>
-        <section class="settings-section" id="settings-chef-section">
-          <h4>Chef Voice</h4>
-          <label class="settings-field">
-            <span>Voice</span>
-            <select id="chef-voice-select" aria-label="Chef voice"></select>
+        <section class="settings-section settings-section-wide" id="settings-meals-section">
+          <h4>Meal Times &amp; Chef</h4>
+          <label class="settings-toggle" for="chef-announce-toggle">
+            <input type="checkbox" id="chef-announce-toggle" checked />
+            <span>10-min Pre-Meal Chef Announcements</span>
           </label>
-          <div class="settings-presets">
-            <span>Pitch</span>
-            <div class="settings-preset-group" role="group" aria-label="Chef pitch">
-              <button type="button" data-chef-pitch="0.66">Deep</button>
-              <button type="button" data-chef-pitch="0.74">Baritone</button>
-              <button type="button" data-chef-pitch="0.88">Normal</button>
-            </div>
+          <div class="settings-meal-times">
+            <label>Breakfast <input type="time" id="meal-time-breakfast" value="08:00" /></label>
+            <label>Lunch <input type="time" id="meal-time-lunch" value="12:30" /></label>
+            <label>Afternoon Snack <input type="time" id="meal-time-snack" value="16:00" /></label>
+            <label>Dinner <input type="time" id="meal-time-dinner" value="19:00" /></label>
           </div>
-          <div class="settings-presets">
-            <span>Speed</span>
-            <div class="settings-preset-group" role="group" aria-label="Chef speed">
-              <button type="button" data-chef-rate="0.97">Smooth</button>
-              <button type="button" data-chef-rate="0.90">Relaxed</button>
-              <button type="button" data-chef-rate="1.04">Brisk</button>
-            </div>
+          <div class="settings-chef-tests">
+            <span>Test</span>
+            <button type="button" data-chef-clip="menu-ready">Menu</button>
+            <button type="button" data-chef-clip="lunch">Lunch</button>
+            <button type="button" data-chef-clip="snack">Snack</button>
+            <button type="button" data-chef-clip="dinner">Dinner</button>
           </div>
-          <button type="button" id="btn-test-chef-voice">▶ Test Chef Voice</button>
         </section>
       </div>
     </div>
@@ -349,6 +359,8 @@
   <div id="sleep-overlay" class="sleep-overlay" aria-hidden="true"></div>
   <input type="file" id="local-photo-input" accept="image/*" multiple hidden />
   <input type="file" id="local-audio-input" accept="audio/mpeg,audio/mp3,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/*" multiple hidden />
+  <div id="chef-toast" class="chef-toast" hidden role="status" aria-live="polite"></div>
+  <audio id="chef-audio" preload="auto"></audio>
   <audio id="hub-radio" preload="none"></audio>
 
   <script src="app.js"></script>

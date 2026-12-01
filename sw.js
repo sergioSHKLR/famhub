@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-hub-v16';
+const CACHE_NAME = 'family-hub-v17';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
 const DAILY_VIDEO_CACHE_LEGACY = ['famhub-daily-video-v1'];
 const ASSETS = [
@@ -19,7 +19,13 @@ const ASSETS = [
   './assets/audio/country/03-guts-and-bourbon.mp3',
   './assets/audio/country/04-tennessee-hayride.mp3',
   './assets/audio/country/05-dirt-road-traveler.mp3',
-  './assets/audio/country/06-hoedown.mp3'
+  './assets/audio/country/06-hoedown.mp3',
+  './assets/audio/chef/CREDITS.txt',
+  './assets/audio/chef/menu-ready.mp3',
+  './assets/audio/chef/breakfast-10min.mp3',
+  './assets/audio/chef/lunch-10min.mp3',
+  './assets/audio/chef/snack-10min.mp3',
+  './assets/audio/chef/dinner-10min.mp3'
 ];
 
 self.addEventListener('install', (e) => {
