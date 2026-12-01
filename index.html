@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <title>Family Hub</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Roboto+Slab:wght@400;600&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div id="slideshow-bg"></div>
+  <div id="backdrop-overlay"></div>
+
+  <main class="hub-grid">
+    <!-- Left Column: Clock, Quote & Photo Controls -->
+    <section class="panel left-panel">
+      <div class="clock-block">
+        <div id="clock-time">00:00</div>
+        <div id="clock-date">Loading date...</div>
+      </div>
+
+      <div class="quote-block">
+        <p id="quote-text">"Simplicity is about subtracting the obvious and adding the meaningful."</p>
+        <span id="quote-author">— John Maeda</span>
+      </div>
+
+      <div class="status-bar">
+        <span id="photo-caption">Ambient Mode</span>
+        <div class="controls">
+          <button id="btn-next-photo" title="Next Photo" aria-label="Next Photo">↻ Photo</button>
+          <button id="btn-next-quote" title="Next Quote" aria-label="Next Quote">↻ Quote</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Center Column: Upcoming Calendar -->
+    <section class="panel center-panel">
+      <header class="panel-header">
+        <h2>SCHEDULE</h2>
+        <button id="btn-add-event" aria-label="Add Event">+ Event</button>
+      </header>
+      <ul id="calendar-list" class="item-list"></ul>
+    </section>
+
+    <!-- Right Column: Family Tasks -->
+    <section class="panel right-panel">
+      <header class="panel-header">
+        <h2>TASKS</h2>
+        <button id="btn-clear-done" aria-label="Clear Completed">Clear Done</button>
+      </header>
+      <form id="task-form" class="inline-form">
+        <input type="text" id="task-input" placeholder="Add task..." autocomplete="off" required />
+        <button type="submit">+</button>
+      </form>
+      <ul id="task-list" class="item-list"></ul>
+    </section>
+  </main>
+
+  <!-- Minimal Modal for Adding Calendar Events -->
+  <dialog id="event-modal">
+    <form id="event-form" method="dialog">
+      <h3>New Schedule Item</h3>
+      <input type="date" id="event-date" required />
+      <input type="time" id="event-time" required />
+      <input type="text" id="event-title" placeholder="Event description..." required />
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-event">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
