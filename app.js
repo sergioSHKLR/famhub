@@ -147,6 +147,15 @@ const DATA_REFRESH_MS = 15 * 60 * 1000;
 const SLIDE_MS = 11 * 1000;
 const TZ = 'America/Sao_Paulo';
 const WEATHER_REFRESH_MS = 30 * 60 * 1000;
+const CALENDAR_VIEW_KEY = 'hub_calendar_view';
+const FLYOUT_DISMISS_MS = 60 * 1000;
+const CALENDAR_DISMISS_MS = 90 * 1000;
+const WORLD_CLOCKS = [
+  { city: 'San Diego', tz: 'America/Los_Angeles' },
+  { city: 'Houston', tz: 'America/Chicago' },
+  { city: 'Tampa', tz: 'America/New_York' },
+  { city: 'Haifa', tz: 'Asia/Jerusalem' }
+];
 const WEATHER_CACHE_KEY = 'hub_weather';
 const MENU_KEY = 'hub_menu';
 const ART_THEME_KEY = 'hub_art_theme';
@@ -242,6 +251,13 @@ let presenceStarting = false;
 let weatherConfig = { ...DEFAULT_WEATHER };
 let weatherData = null;
 let weatherTimer = null;
+let photoLayerIdx = 0;
+let photoLoadToken = 0;
+let openFlyout = null;
+let flyoutTimer = null;
+let calendarView = localStorage.getItem(CALENDAR_VIEW_KEY) === 'weekly' ? 'weekly' : 'monthly';
+let calendarCursorYmd = '';
+let calendarSelectedYmd = '';
 let countdowns = [];
 let remoteMenu = { date: '', items: [] };
 let albumPhotos = [];
@@ -251,7 +267,6 @@ let localPhotosReadyResolve;
 const localPhotosReadyPromise = new Promise((resolve) => { localPhotosReadyResolve = resolve; });
 let artTheme = localStorage.getItem(ART_THEME_KEY) || 'all';
 let slideHoldTimer = null;
-let announceClearTimer = null;
 let routines = [];
 let dataUpdatedAt = '';
 let lastDataFetchAt = 0;
@@ -283,8 +298,10 @@ function updateClock() {
     renderMenu();
     renderCountdowns();
     renderOverview();
+    if (openFlyout === 'calendar') renderCalendarFlyout();
   }
   updateTimerChrome();
+  if (openFlyout === 'world') renderWorldClock();
 }
 
 // --- SLIDESHOW ---
@@ -355,15 +372,82 @@ function resolvePhotoUrl(url) {
   }
 }
 
+function cssUrl(url) {
+  return `url("${String(url || '').replace(/\\/g, '\\').replace(/"/g, '%22')}")`;
+}
+
+function photoIsPortrait(img) {
+  const nw = img.naturalWidth || 0;
+  const nh = img.naturalHeight || 0;
+  if (!nw || !nh) return false;
+  const vw = Math.max(1, window.innerWidth || 1);
+  const vh = Math.max(1, window.innerHeight || 1);
+  return (nw / nh) < (vw / vh);
+}
+
+function paintPhotoLayer(url, isPortrait, token) {
+  const layers = [
+    document.getElementById('slideshow-a'),
+    document.getElementById('slideshow-b')
+  ].filter(Boolean);
+  if (!layers.length) return;
+  const current = layers[photoLayerIdx] || layers[0];
+  const currentImg = current && current.querySelector('.slideshow-photo');
+  const hasPhoto = Boolean(currentImg && currentImg.getAttribute('src'));
+  const next = hasPhoto && layers.length > 1 ? (photoLayerIdx + 1) % layers.length : (layers.indexOf(current) >= 0 ? layers.indexOf(current) : 0);
+  const layer = layers[next];
+  const ambient = layer.querySelector('.slideshow-ambient');
+  const photo = layer.querySelector('.slideshow-photo');
+  if (ambient) ambient.style.backgroundImage = cssUrl(url);
+  if (photo) photo.src = url;
+  layer.classList.toggle('is-portrait', isPortrait);
+  const reveal = () => {
+    if (token !== photoLoadToken) return;
+    layers.forEach((el, i) => el.classList.toggle('is-active', i === next));
+    photoLayerIdx = next;
+  };
+  requestAnimationFrame(() => requestAnimationFrame(reveal));
+}
+
 function setPhoto(index) {
   const list = photoList();
   if (!list.length) return;
   photoIdx = ((index % list.length) + list.length) % list.length;
   const current = list[photoIdx] || {};
   const url = resolvePhotoUrl(current.url || current.src || '');
-  const safe = String(url).replace(/"/g, '%22').replace(/'/g, '%27');
-  document.getElementById('slideshow-bg').style.backgroundImage = `url("${safe}")`;
-  document.getElementById('photo-caption').textContent = current.caption || current.label || '';
+  if (!url) return;
+  const caption = document.getElementById('photo-caption');
+  if (caption) caption.textContent = current.caption || current.label || '';
+  const token = ++photoLoadToken;
+  const probe = new Image();
+  probe.onload = () => {
+    if (token !== photoLoadToken) return;
+    paintPhotoLayer(url, photoIsPortrait(probe), token);
+  };
+  probe.onerror = () => {
+    if (token !== photoLoadToken) return;
+    paintPhotoLayer(url, false, token);
+  };
+  probe.src = url;
+}
+
+function getPhotoMetrics() {
+  const layer = document.querySelector('.slideshow-layer.is-active');
+  const photo = layer && layer.querySelector('.slideshow-photo');
+  const ambient = layer && layer.querySelector('.slideshow-ambient');
+  const rect = photo ? photo.getBoundingClientRect() : null;
+  return {
+    isPortrait: Boolean(layer && layer.classList.contains('is-portrait')),
+    src: photo ? photo.currentSrc || photo.src : '',
+    width: rect ? rect.width : 0,
+    height: rect ? rect.height : 0,
+    top: rect ? rect.top : 0,
+    bottom: rect ? rect.bottom : 0,
+    left: rect ? rect.left : 0,
+    right: rect ? rect.right : 0,
+    ambientOpacity: ambient ? Number(getComputedStyle(ambient).opacity) : 0,
+    viewport: { width: window.innerWidth, height: window.innerHeight }
+  };
 }
 
 function startPhotoCycle() {
@@ -486,6 +570,7 @@ function saveEvents() {
   localStorage.setItem('hub_events', JSON.stringify(events));
   renderEvents();
   renderOverview();
+  if (openFlyout === 'calendar') renderCalendarFlyout();
 }
 
 function renderEvents() {
@@ -659,7 +744,6 @@ function renderSlideDots() {
   if (!host) return;
   const labels = {
     quote: 'Show quote',
-    menu: "Show today's menu",
     outlook: 'Show outlook',
     repos: 'Show projects',
     overview: 'Show overview'
@@ -690,8 +774,7 @@ function showSlide(index) {
   document.querySelectorAll('.slide-dot').forEach((dot, i) => {
     dot.classList.toggle('is-active', i === slideIdx);
   });
-  const active = document.querySelectorAll('.insight-slide')[slideIdx];
-  if (active && active.dataset.slide === 'menu') restartChalkAnim();
+  document.querySelectorAll('.insight-slide')[slideIdx];
 }
 
 function startSlideCycle() {
@@ -736,7 +819,7 @@ function initInsightPane() {
   if (!pane) return;
   renderSlideDots();
   pane.addEventListener('click', (e) => {
-    if (e.target.closest('.slide-dot, #btn-menu, .chef-board, button, input, textarea, a, label')) return;
+    if (e.target.closest('.slide-dot, button, input, textarea, a, label')) return;
     jumpSlide(slideIdx + 1);
   });
   pane.addEventListener('keydown', (e) => {
@@ -1226,6 +1309,7 @@ function renderWeather() {
     }
     forecastHost.appendChild(day);
   });
+  if (openFlyout === 'weather') renderHourlyForecast();
 }
 
 async function fetchWeather(force = false) {
@@ -1245,11 +1329,13 @@ async function fetchWeather(force = false) {
   const params = new URLSearchParams({
     latitude: String(cfg.lat),
     longitude: String(cfg.lon),
-    current: 'temperature_2m,weather_code,precipitation_probability,is_day',
+    current: 'temperature_2m,apparent_temperature,weather_code,precipitation_probability,is_day,relative_humidity_2m,wind_speed_10m',
+    hourly: 'temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,relative_humidity_2m',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
     timezone: TZ,
     forecast_days: '3',
-    temperature_unit: unit
+    temperature_unit: unit,
+    wind_speed_unit: unit === 'fahrenheit' ? 'mph' : 'kmh'
   });
   const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
   try {
@@ -1280,6 +1366,532 @@ function initWeather() {
   fetchWeather(false);
   if (weatherTimer) clearInterval(weatherTimer);
   weatherTimer = setInterval(() => fetchWeather(false), WEATHER_REFRESH_MS);
+}
+
+function formatHourLabel(iso) {
+  const hour = Number(String(iso).slice(11, 13));
+  if (!Number.isFinite(hour)) return iso;
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  const h12 = hour % 12 || 12;
+  return `${h12} ${suffix}`;
+}
+
+function currentHourStamp(date) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date || new Date());
+  const get = (type) => (parts.find((part) => part.type === type) || {}).value || '';
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:00`;
+}
+
+function formatWind(value, units) {
+  if (value == null || value === '') return '';
+  const num = Math.round(Number(value));
+  if (!Number.isFinite(num)) return '';
+  const unit = (units && units.wind_speed_10m) || 'km/h';
+  return `${num} ${unit}`;
+}
+
+function renderHourlyForecast() {
+  const host = document.getElementById('hourly-forecast-body');
+  if (!host) return;
+  host.innerHTML = '';
+  if (!weatherData) {
+    host.textContent = 'Loading forecast…';
+    return;
+  }
+  const current = weatherData.current || {};
+  const daily = weatherData.daily || {};
+  const hourly = weatherData.hourly || {};
+  const units = weatherData.current_units || weatherData.hourly_units || {};
+  const summary = document.createElement('div');
+  summary.className = 'hourly-summary';
+  const place = document.createElement('div');
+  place.className = 'hourly-summary-place';
+  place.textContent = (weatherConfig && weatherConfig.label) || 'Local weather';
+  const temp = document.createElement('div');
+  temp.className = 'hourly-summary-temp';
+  temp.textContent = formatTemp(current.temperature_2m);
+  const facts = document.createElement('div');
+  facts.className = 'hourly-summary-facts';
+  const bits = [];
+  if (current.apparent_temperature != null) bits.push(`Feels like ${formatTemp(current.apparent_temperature)}`);
+  if (current.relative_humidity_2m != null) bits.push(`${Math.round(current.relative_humidity_2m)}% humidity`);
+  const wind = formatWind(current.wind_speed_10m, units);
+  if (wind) bits.push(wind);
+  const high = daily.temperature_2m_max && daily.temperature_2m_max[0];
+  const low = daily.temperature_2m_min && daily.temperature_2m_min[0];
+  if (high != null && low != null) bits.push(`H ${formatTemp(high)} / L ${formatTemp(low)}`);
+  facts.textContent = bits.join(' · ');
+  summary.append(place, temp, facts);
+  host.appendChild(summary);
+
+  const times = hourly.time || [];
+  const start = currentHourStamp();
+  let startIdx = times.findIndex((stamp) => stamp >= start);
+  if (startIdx < 0) startIdx = 0;
+  const list = document.createElement('div');
+  list.className = 'hourly-list';
+  const endIdx = Math.min(times.length, startIdx + 24);
+  for (let i = startIdx; i < endIdx; i += 1) {
+    const row = document.createElement('div');
+    row.className = 'hourly-row';
+    if (i === startIdx) row.classList.add('is-now');
+    const hour = document.createElement('span');
+    hour.className = 'hourly-hour';
+    hour.textContent = i === startIdx ? 'Now' : formatHourLabel(times[i]);
+    const icon = document.createElement('span');
+    icon.className = 'hourly-icon';
+    icon.textContent = weatherIcon(hourly.weather_code && hourly.weather_code[i], 1);
+    const tempEl = document.createElement('span');
+    tempEl.className = 'hourly-temp';
+    tempEl.textContent = formatTemp(hourly.temperature_2m && hourly.temperature_2m[i]);
+    const pop = document.createElement('span');
+    pop.className = 'hourly-pop';
+    const chance = hourly.precipitation_probability && hourly.precipitation_probability[i];
+    pop.textContent = chance == null ? '' : `${Math.round(chance)}%`;
+    const windEl = document.createElement('span');
+    windEl.className = 'hourly-wind';
+    windEl.textContent = formatWind(hourly.wind_speed_10m && hourly.wind_speed_10m[i], weatherData.hourly_units || units);
+    row.append(hour, icon, tempEl, pop, windEl);
+    list.appendChild(row);
+  }
+  if (!list.childElementCount) {
+    const empty = document.createElement('div');
+    empty.className = 'cal-day-empty';
+    empty.textContent = 'Hourly forecast is still loading.';
+    list.appendChild(empty);
+  }
+  host.appendChild(list);
+
+  const outlook = document.createElement('div');
+  outlook.className = 'hourly-outlook';
+  const title = document.createElement('div');
+  title.className = 'hub-flyout-title';
+  title.textContent = '3-day outlook';
+  outlook.appendChild(title);
+  const days = daily.time || [];
+  days.slice(0, 3).forEach((day, i) => {
+    const row = document.createElement('div');
+    row.className = 'hourly-row';
+    const label = document.createElement('span');
+    label.className = 'hourly-hour';
+    const [year, month, date] = String(day).split('-').map(Number);
+    label.textContent = i === 0 ? 'Today' : new Date(year, month - 1, date).toLocaleDateString('en-US', { weekday: 'short' });
+    const icon = document.createElement('span');
+    icon.className = 'hourly-icon';
+    icon.textContent = weatherIcon(daily.weather_code && daily.weather_code[i], 1);
+    const range = document.createElement('span');
+    range.className = 'hourly-temp';
+    range.textContent = `${formatTemp(daily.temperature_2m_max && daily.temperature_2m_max[i])} / ${formatTemp(daily.temperature_2m_min && daily.temperature_2m_min[i])}`;
+    const pop = document.createElement('span');
+    pop.className = 'hourly-pop';
+    const chance = daily.precipitation_probability_max && daily.precipitation_probability_max[i];
+    pop.textContent = chance == null ? '' : `${Math.round(chance)}%`;
+    row.append(label, icon, range, pop);
+    outlook.appendChild(row);
+  });
+  host.appendChild(outlook);
+}
+
+function worldDayLabel(remoteYmd, localYmd) {
+  const diff = (ymdValue(remoteYmd) - ymdValue(localYmd)) / 86400000;
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  if (diff === -1) return 'Yesterday';
+  const [year, month, day] = String(remoteYmd).split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', { weekday: 'short' });
+}
+
+function renderWorldClock() {
+  const list = document.getElementById('world-clock-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const now = new Date();
+  const localYmd = todayYmd();
+  WORLD_CLOCKS.forEach((city) => {
+    const timeFmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: city.tz,
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+    const zoneFmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: city.tz,
+      timeZoneName: 'short'
+    });
+    const dateFmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: city.tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    });
+    const zone = (zoneFmt.formatToParts(now).find((part) => part.type === 'timeZoneName') || {}).value || '';
+    const ymd = dateFmt.format(now);
+    const li = document.createElement('li');
+    li.className = 'world-clock-row';
+    li.dataset.city = city.city;
+    const name = document.createElement('div');
+    name.className = 'world-clock-city';
+    name.textContent = city.city;
+    const time = document.createElement('div');
+    time.className = 'world-clock-time';
+    time.textContent = timeFmt.format(now);
+    const meta = document.createElement('div');
+    meta.className = 'world-clock-meta';
+    meta.textContent = `${worldDayLabel(ymd, localYmd)} · ${zone}`;
+    li.append(name, time, meta);
+    list.appendChild(li);
+  });
+}
+
+function addDaysYmd(ymd, days) {
+  const value = ymdValue(ymd);
+  if (Number.isNaN(value)) return ymd;
+  return new Date(value + (days * 86400000)).toISOString().slice(0, 10);
+}
+
+function addMonthsYmd(ymd, months) {
+  const [year, month, day] = String(ymd).split('-').map(Number);
+  const cursor = new Date(Date.UTC(year, month - 1 + months, 1));
+  const last = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 0)).getUTCDate();
+  const nextDay = Math.min(day || 1, last);
+  const y = cursor.getUTCFullYear();
+  const m = String(cursor.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(nextDay).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function startOfWeekSunday(ymd) {
+  const value = ymdValue(ymd);
+  const dow = new Date(value).getUTCDay();
+  return addDaysYmd(ymd, -dow);
+}
+
+function eventsOn(ymd) {
+  return events.filter((ev) => ev.date === ymd).slice().sort((a, b) => eventSortKey(a).localeCompare(eventSortKey(b)));
+}
+
+function formatCalendarHeading(ymd, view) {
+  if (view === 'weekly') {
+    const start = startOfWeekSunday(ymd);
+    const end = addDaysYmd(start, 6);
+    const [ys, ms, ds] = start.split('-').map(Number);
+    const [ye, me, de] = end.split('-').map(Number);
+    const left = new Date(ys, ms - 1, ds).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const right = new Date(ye, me - 1, de).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const year = ys === ye ? String(ye) : `${ys}–${ye}`;
+    return `${left} – ${right}, ${year}`;
+  }
+  const [year, month] = String(ymd).split('-').map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
+
+function renderCalendarDayList(ymd) {
+  const host = document.getElementById('calendar-day-events');
+  if (!host) return;
+  if (calendarView !== 'monthly' || !ymd) {
+    host.innerHTML = '';
+    host.hidden = calendarView !== 'monthly';
+    return;
+  }
+  host.hidden = false;
+  host.innerHTML = '';
+  const [year, month, day] = String(ymd).split('-').map(Number);
+  const title = document.createElement('h4');
+  title.textContent = new Date(year, month - 1, day).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric'
+  });
+  host.appendChild(title);
+  const dayEvents = eventsOn(ymd);
+  if (!dayEvents.length) {
+    const empty = document.createElement('div');
+    empty.className = 'cal-day-empty';
+    empty.textContent = 'No events this day.';
+    host.appendChild(empty);
+    return;
+  }
+  dayEvents.forEach((ev) => {
+    const row = document.createElement('div');
+    row.className = 'cal-day-item';
+    const time = document.createElement('div');
+    time.className = 'cal-day-time';
+    time.textContent = formatEventTime(ev.time);
+    const name = document.createElement('div');
+    name.className = 'cal-day-title';
+    name.textContent = ev.title;
+    applyItemColor(name, ev.color);
+    row.append(time, name);
+    host.appendChild(row);
+  });
+}
+
+function renderMonthlyCalendar(ymd) {
+  const host = document.getElementById('calendar-view');
+  host.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'cal-grid';
+  ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach((label) => {
+    const dow = document.createElement('div');
+    dow.className = 'cal-dow';
+    dow.textContent = label;
+    grid.appendChild(dow);
+  });
+  const [year, month] = String(ymd).split('-').map(Number);
+  const monthStart = `${year}-${String(month).padStart(2, '0')}-01`;
+  const start = startOfWeekSunday(monthStart);
+  const today = todayYmd();
+  for (let i = 0; i < 42; i += 1) {
+    const cellYmd = addDaysYmd(start, i);
+    const [, cellMonth, cellDay] = cellYmd.split('-').map(Number);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cal-cell';
+    btn.dataset.date = cellYmd;
+    if (cellMonth !== month) btn.classList.add('is-outside');
+    if (cellYmd === today) btn.classList.add('is-today');
+    if (cellYmd === calendarSelectedYmd) btn.classList.add('is-selected');
+    const num = document.createElement('span');
+    num.className = 'cal-cell-num';
+    num.textContent = String(cellDay);
+    const dots = document.createElement('div');
+    dots.className = 'cal-dots';
+    eventsOn(cellYmd).slice(0, 4).forEach((ev) => {
+      const dot = document.createElement('span');
+      dot.className = 'cal-dot';
+      const color = ev.color || '#c8c8c8';
+      dot.style.background = color;
+      dots.appendChild(dot);
+    });
+    btn.append(num, dots);
+    btn.addEventListener('click', () => {
+      calendarSelectedYmd = cellYmd;
+      calendarCursorYmd = cellYmd;
+      renderCalendarFlyout();
+      armFlyoutTimer('calendar');
+    });
+    grid.appendChild(btn);
+  }
+  host.appendChild(grid);
+}
+
+function renderWeeklyCalendar(ymd) {
+  const host = document.getElementById('calendar-view');
+  host.innerHTML = '';
+  const week = document.createElement('div');
+  week.className = 'cal-week';
+  const start = startOfWeekSunday(ymd);
+  const today = todayYmd();
+  for (let i = 0; i < 7; i += 1) {
+    const cellYmd = addDaysYmd(start, i);
+    const [year, month, day] = cellYmd.split('-').map(Number);
+    const col = document.createElement('div');
+    col.className = 'cal-week-col';
+    col.dataset.date = cellYmd;
+    if (cellYmd === today) col.classList.add('is-today');
+    if (cellYmd === calendarSelectedYmd) col.classList.add('is-selected');
+    const name = document.createElement('div');
+    name.className = 'cal-week-name';
+    name.textContent = new Date(year, month - 1, day).toLocaleDateString('en-US', { weekday: 'short' });
+    const num = document.createElement('div');
+    num.className = 'cal-week-num';
+    num.textContent = String(day);
+    col.append(name, num);
+    const dayEvents = eventsOn(cellYmd);
+    if (!dayEvents.length) {
+      const empty = document.createElement('div');
+      empty.className = 'cal-day-empty';
+      empty.textContent = '—';
+      col.appendChild(empty);
+    } else {
+      dayEvents.forEach((ev) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'cal-week-event';
+        applyItemColor(item, ev.color);
+        const time = document.createElement('span');
+        time.className = 'cal-week-time';
+        time.textContent = formatEventTime(ev.time);
+        const title = document.createElement('span');
+        title.className = 'cal-week-title';
+        title.textContent = ev.title;
+        item.append(time, title);
+        col.appendChild(item);
+      });
+    }
+    col.addEventListener('click', () => {
+      calendarSelectedYmd = cellYmd;
+      calendarCursorYmd = cellYmd;
+      renderCalendarFlyout();
+      armFlyoutTimer('calendar');
+    });
+    week.appendChild(col);
+  }
+  host.appendChild(week);
+}
+
+function renderCalendarFlyout() {
+  if (!calendarCursorYmd) calendarCursorYmd = todayYmd();
+  if (!calendarSelectedYmd) calendarSelectedYmd = todayYmd();
+  const heading = document.getElementById('calendar-heading');
+  if (heading) heading.textContent = formatCalendarHeading(calendarCursorYmd, calendarView);
+  const monthBtn = document.getElementById('btn-cal-month');
+  const weekBtn = document.getElementById('btn-cal-week');
+  if (monthBtn) monthBtn.setAttribute('aria-pressed', calendarView === 'monthly' ? 'true' : 'false');
+  if (weekBtn) weekBtn.setAttribute('aria-pressed', calendarView === 'weekly' ? 'true' : 'false');
+  if (calendarView === 'weekly') renderWeeklyCalendar(calendarCursorYmd);
+  else renderMonthlyCalendar(calendarCursorYmd);
+  renderCalendarDayList(calendarSelectedYmd);
+}
+
+function setCalendarView(view) {
+  calendarView = view === 'weekly' ? 'weekly' : 'monthly';
+  localStorage.setItem(CALENDAR_VIEW_KEY, calendarView);
+  renderCalendarFlyout();
+  armFlyoutTimer('calendar');
+}
+
+function shiftCalendar(step) {
+  if (!calendarCursorYmd) calendarCursorYmd = todayYmd();
+  calendarCursorYmd = calendarView === 'weekly'
+    ? addDaysYmd(calendarCursorYmd, step * 7)
+    : addMonthsYmd(calendarCursorYmd, step);
+  calendarSelectedYmd = calendarCursorYmd;
+  renderCalendarFlyout();
+  armFlyoutTimer('calendar');
+}
+
+function goCalendarToday() {
+  calendarCursorYmd = todayYmd();
+  calendarSelectedYmd = calendarCursorYmd;
+  renderCalendarFlyout();
+  armFlyoutTimer('calendar');
+}
+
+function flyoutElement(name) {
+  if (name === 'world') return document.getElementById('world-clock');
+  if (name === 'weather') return document.getElementById('hourly-forecast');
+  if (name === 'calendar') return document.getElementById('hub-calendar');
+  return null;
+}
+
+function flyoutTrigger(name) {
+  if (name === 'world') return document.getElementById('btn-clock');
+  if (name === 'weather') return document.getElementById('weather-badge');
+  if (name === 'calendar') return document.getElementById('btn-date');
+  return null;
+}
+
+function closeFlyout() {
+  if (flyoutTimer) {
+    clearTimeout(flyoutTimer);
+    flyoutTimer = null;
+  }
+  ['world', 'weather', 'calendar'].forEach((name) => {
+    const el = flyoutElement(name);
+    if (el) el.hidden = true;
+    const btn = flyoutTrigger(name);
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  });
+  openFlyout = null;
+}
+
+function armFlyoutTimer(name) {
+  if (flyoutTimer) clearTimeout(flyoutTimer);
+  const ms = name === 'calendar' ? CALENDAR_DISMISS_MS : FLYOUT_DISMISS_MS;
+  flyoutTimer = setTimeout(() => closeFlyout(), ms);
+}
+
+function openNamedFlyout(name) {
+  closeHubMenus();
+  if (openFlyout && openFlyout !== name) closeFlyout();
+  const el = flyoutElement(name);
+  if (!el) return;
+  openFlyout = name;
+  el.hidden = false;
+  const btn = flyoutTrigger(name);
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+  if (name === 'world') renderWorldClock();
+  if (name === 'weather') {
+    renderHourlyForecast();
+    if (!weatherData || !weatherData.hourly) fetchWeather(true);
+  }
+  if (name === 'calendar') renderCalendarFlyout();
+  ['world', 'weather', 'calendar'].forEach((other) => {
+    if (other === name) return;
+    const otherEl = flyoutElement(other);
+    if (otherEl) otherEl.hidden = true;
+    const otherBtn = flyoutTrigger(other);
+    if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+  });
+  armFlyoutTimer(name);
+}
+
+function toggleFlyout(name) {
+  if (openFlyout === name) {
+    closeFlyout();
+    return;
+  }
+  openNamedFlyout(name);
+}
+
+function initClockFlyouts() {
+  const clockBtn = document.getElementById('btn-clock');
+  if (clockBtn) {
+    clockBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFlyout('world');
+    });
+  }
+  const dateBtn = document.getElementById('btn-date');
+  if (dateBtn) {
+    dateBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFlyout('calendar');
+    });
+  }
+  const weatherBtn = document.getElementById('weather-badge');
+  if (weatherBtn) {
+    weatherBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFlyout('weather');
+    });
+  }
+  const closeBtn = document.getElementById('btn-cal-close');
+  if (closeBtn) closeBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    closeFlyout();
+  });
+  const monthBtn = document.getElementById('btn-cal-month');
+  if (monthBtn) monthBtn.addEventListener('click', () => setCalendarView('monthly'));
+  const weekBtn = document.getElementById('btn-cal-week');
+  if (weekBtn) weekBtn.addEventListener('click', () => setCalendarView('weekly'));
+  const prevBtn = document.getElementById('btn-cal-prev');
+  if (prevBtn) prevBtn.addEventListener('click', () => shiftCalendar(-1));
+  const nextBtn = document.getElementById('btn-cal-next');
+  if (nextBtn) nextBtn.addEventListener('click', () => shiftCalendar(1));
+  const todayBtn = document.getElementById('btn-cal-today');
+  if (todayBtn) todayBtn.addEventListener('click', () => goCalendarToday());
+  document.addEventListener('pointerdown', (e) => {
+    if (!openFlyout) return;
+    if (e.target && e.target.closest && e.target.closest('#btn-clock, #btn-date, #weather-badge, .hub-flyout')) return;
+    closeFlyout();
+  }, true);
+  let photoResizeTimer = null;
+  window.addEventListener('resize', () => {
+    if (photoResizeTimer) clearTimeout(photoResizeTimer);
+    photoResizeTimer = setTimeout(() => setPhoto(photoIdx), 150);
+  });
 }
 
 // --- COUNTDOWNS ---
@@ -1540,25 +2152,7 @@ function showMenuSlideAndHold(ms) {
   holdSlideCycle(ms || 22000);
 }
 
-function pulseChefAnnouncement() {
-  const stages = [
-    document.getElementById('chef-stage'),
-    document.getElementById('menu-chef-figure')
-  ].filter(Boolean);
-  stages.forEach((stage) => {
-    stage.classList.remove('is-announcing');
-    void stage.offsetWidth;
-    stage.classList.add('is-announcing');
-  });
-  if (announceClearTimer) clearTimeout(announceClearTimer);
-  announceClearTimer = setTimeout(() => {
-    stages.forEach((stage) => stage.classList.remove('is-announcing'));
-    announceClearTimer = null;
-  }, 7000);
-}
-
 function playChefAnnouncement() {
-  pulseChefAnnouncement();
   renderMenu('scribble');
   return announceMenuSpeech();
 }
@@ -1646,8 +2240,6 @@ function closeMenuView() {
   syncMenuViewChrome();
   stopMenuSpeech();
   stopChefLoop();
-  const figure = document.getElementById('menu-chef-figure');
-  if (figure) figure.classList.remove('is-announcing');
   applyColumnShift();
   applySpotlight();
 }
@@ -1669,7 +2261,6 @@ function openMenuEditor() {
   if (!modal || !input) return;
   const items = getTodaysMenuItems();
   input.value = isMenuPlaceholder(items) ? '' : items.join('\n');
-  jumpToSlideName('menu');
   if (typeof modal.showModal === 'function') modal.showModal();
   else modal.setAttribute('open', '');
   setTimeout(() => input.focus(), 30);
@@ -2323,6 +2914,11 @@ function initHubMenus() {
       closeHubMenus();
       return;
     }
+    if (openFlyout) {
+      e.preventDefault();
+      closeFlyout();
+      return;
+    }
     const menuModal = document.getElementById('menu-modal');
     if (menuModal && menuModal.open) return;
     const eventModal = document.getElementById('event-modal');
@@ -2513,7 +3109,7 @@ function displayCareTick() {
 
 function isControlTarget(target) {
   if (!target || !target.closest) return false;
-  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal, #bistro-panel, #menu-chef-stage'));
+  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal, #bistro-panel, #menu-chef-stage, #btn-clock, #btn-date, #weather-badge, .hub-flyout, .clock-block'));
 }
 
 function onUserActivity(e) {
@@ -2903,9 +3499,29 @@ function attachTestHook() {
     clearLocalPhotos,
     closeHubMenus,
     toggleHubMenu,
+    getPhotoMetrics,
+    setPhoto,
+    toggleFlyout,
+    closeFlyout,
+    openNamedFlyout,
+    setCalendarView,
+    shiftCalendar,
+    goCalendarToday,
+    renderCalendarFlyout,
+    renderWorldClock,
+    renderHourlyForecast,
+    setWeatherData: (data) => {
+      weatherData = data;
+      renderWeather();
+      if (openFlyout === 'weather') renderHourlyForecast();
+    },
     getState: () => ({
       isArtMode,
       isMenuView,
+      openFlyout,
+      calendarView,
+      calendarCursorYmd,
+      calendarSelectedYmd,
       isSleeping,
       isBreathing,
       columnShift,
@@ -2989,6 +3605,7 @@ renderWeather();
 renderOverview();
 updateSyncStatus();
 initInsightPane();
+initClockFlyouts();
 initDisplayCare();
 initArtAndPresence();
 initHubMenus();

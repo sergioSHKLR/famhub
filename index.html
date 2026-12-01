@@ -17,7 +17,16 @@
 </head>
 
 <body>
-  <div id="slideshow-bg"></div>
+  <div id="slideshow-root" aria-hidden="true">
+    <div class="slideshow-layer is-active" id="slideshow-a">
+      <div class="slideshow-ambient"></div>
+      <img class="slideshow-photo" alt="" />
+    </div>
+    <div class="slideshow-layer" id="slideshow-b">
+      <div class="slideshow-ambient"></div>
+      <img class="slideshow-photo" alt="" />
+    </div>
+  </div>
   <div id="backdrop-overlay"></div>
 
   <div id="hub-stage">
@@ -25,29 +34,48 @@
       <!-- Left Column: Clock, cycling insight pane & Photo Controls -->
       <section class="panel left-panel">
         <div class="clock-block">
-          <div id="clock-time">00:00</div>
+          <button type="button" id="btn-clock" class="clock-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="world-clock" title="World clock — San Diego, Houston, Tampa, Haifa">
+            <span id="clock-time">00:00</span>
+          </button>
           <div class="clock-meta">
-            <div id="clock-date">Loading date...</div>
-            <div id="weather-badge" class="weather-badge" hidden></div>
+            <button type="button" id="btn-date" class="date-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="hub-calendar" title="Calendar">
+              <span id="clock-date">Loading date...</span>
+            </button>
+            <button type="button" id="weather-badge" class="weather-badge" hidden aria-haspopup="dialog" aria-expanded="false" aria-controls="hourly-forecast" title="Hourly forecast"></button>
+          </div>
+          <div id="world-clock" class="hub-flyout world-clock" hidden role="dialog" aria-label="World clock">
+            <div class="hub-flyout-title">World Clock</div>
+            <ul id="world-clock-list" class="world-clock-list"></ul>
+          </div>
+          <div id="hourly-forecast" class="hub-flyout hourly-forecast" hidden role="dialog" aria-label="Hourly forecast">
+            <div class="hub-flyout-title">Hourly Forecast</div>
+            <div id="hourly-forecast-body" class="hourly-forecast-body"></div>
+          </div>
+          <div id="hub-calendar" class="hub-flyout calendar-flyout" hidden role="dialog" aria-label="Calendar">
+            <div class="calendar-toolbar">
+              <div class="hub-flyout-title">Calendar</div>
+              <div class="calendar-view-toggle" role="tablist" aria-label="Calendar view">
+                <button type="button" id="btn-cal-month" class="cal-view-btn" aria-pressed="true">Monthly</button>
+                <button type="button" id="btn-cal-week" class="cal-view-btn" aria-pressed="false">Weekly</button>
+              </div>
+              <button type="button" id="btn-cal-close" class="cal-close" aria-label="Close calendar">Close</button>
+            </div>
+            <div class="calendar-nav">
+              <button type="button" id="btn-cal-prev" aria-label="Previous">‹</button>
+              <button type="button" id="btn-cal-today">Today</button>
+              <h3 id="calendar-heading" class="calendar-heading"></h3>
+              <button type="button" id="btn-cal-next" aria-label="Next">›</button>
+            </div>
+            <div id="calendar-view" class="calendar-view"></div>
+            <div id="calendar-day-events" class="calendar-day-events"></div>
           </div>
         </div>
 
-        <div class="quote-block" id="insight-pane" role="button" tabindex="0" aria-label="Cycle quote, menu, outlook, projects, and overview">
+        <div class="quote-block" id="insight-pane" role="button" tabindex="0" aria-label="Cycle quote, outlook, projects, and overview">
           <div class="insight-slides">
             <div class="insight-slide is-active" data-slide="quote" id="slide-quote">
               <p id="quote-text">"Simplicity is about subtracting the obvious and adding the meaningful."</p>
               <span id="quote-author">— John Maeda</span>
-            </div>
-            <div class="insight-slide" data-slide="menu" id="slide-menu">
-              <div class="slide-label">TODAY'S MENU</div>
-              <div class="chef-wrap">
-                <div class="chef-stage" id="chef-stage">
-                  <img class="chef-art" src="assets/chef-menu.webp" alt="Chef figurine holding today's menu chalkboard" width="782" height="1400" />
-                  <button type="button" class="chef-board" id="btn-menu" title="Tap to edit today's menu" aria-label="Edit today's menu">
-                    <div class="chalk-lines" id="menu-text"></div>
-                  </button>
-                </div>
-              </div>
             </div>
             <div class="insight-slide" data-slide="outlook" id="slide-outlook">
               <div class="slide-label">OUTLOOK</div>
@@ -69,7 +97,7 @@
         </div>
 
         <div class="menu-chef-stage" id="menu-chef-stage" hidden>
-          <div class="menu-chef-figure is-fallback" id="menu-chef-figure">
+          <div class="menu-chef-figure" id="menu-chef-figure">
             <div class="menu-chef-glow" aria-hidden="true"></div>
             <video id="chef-loop" autoplay loop muted playsinline poster="assets/chef-stage.png" aria-label="Animated chef figurine announcing today's menu">
               <source src="assets/chef-loop.mp4" type="video/mp4" />
