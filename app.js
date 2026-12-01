@@ -1,23 +1,24 @@
-const APP_VERSION = 'v15';
+const APP_VERSION = 'v16';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
-const DAILY_VIDEO_CACHE = 'famhub-daily-video-v1';
+const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
+const DAILY_VIDEO_CACHE_LEGACY = ['famhub-daily-video-v1'];
 const DAILY_WORD_VIDEOS = [
-  { id: "2011-10-0061-seek-ye-the-kingdom-of-god", quote: "Seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.", reference: "Matthew 6:33", title: "Seek Ye the Kingdom of God", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0061-seek-ye-the-kingdom-of-god-360p-eng.mp4" },
-  { id: "2011-10-0032-sermon-on-the-mount-the-beatitudes", quote: "Blessed are the poor in spirit: for theirs is the kingdom of heaven.", reference: "Matthew 5:3", title: "Sermon on the Mount: The Beatitudes", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0032-sermon-on-the-mount-the-beatitudes-360p-eng.mp4" },
-  { id: "2011-10-0034-sermon-on-the-mount-the-lords-prayer", quote: "After this manner therefore pray ye: Our Father which art in heaven, Hallowed be thy name.", reference: "Matthew 6:9", title: "Sermon on the Mount: The Lord's Prayer", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0034-sermon-on-the-mount-the-lords-prayer-360p-eng.mp4" },
-  { id: "2014-01-0030-calming-the-tempest", quote: "Peace, be still.", reference: "Mark 4:39", title: "Calming the Tempest", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0030-calming-the-tempest-360p-eng.mp4" },
-  { id: "2014-11-0024-wherefore-didst-thou-doubt", quote: "Be of good cheer; it is I; be not afraid.", reference: "Matthew 14:27", title: "Wherefore Didst Thou Doubt?", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0024-wherefore-didst-thou-doubt-360p-eng.mp4" },
-  { id: "2011-10-0010-parable-of-the-good-samaritan", quote: "Go, and do thou likewise.", reference: "Luke 10:37", title: "Parable of the Good Samaritan", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0010-parable-of-the-good-samaritan-360p-eng.mp4" },
-  { id: "2011-10-0059-the-good-shepherd-and-other-sheep-i-have", quote: "I am the good shepherd: the good shepherd giveth his life for the sheep.", reference: "John 10:11", title: "The Good Shepherd and Other Sheep I Have", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0059-the-good-shepherd-and-other-sheep-i-have-360p-eng.mp4" },
-  { id: "2011-10-0011-jesus-teaches-a-samaritan-woman", quote: "Whosoever drinketh of the water that I shall give him shall never thirst; but the water that I shall give him shall be in him a well of water springing up into everlasting life.", reference: "John 4:14", title: "Jesus Teaches a Samaritan Woman", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0011-jesus-teaches-a-samaritan-woman-360p-eng.mp4" },
-  { id: "2011-10-0055-the-prodigal-son", quote: "For this my son was dead, and is alive again; he was lost, and is found.", reference: "Luke 15:24", title: "The Prodigal Son", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0055-the-prodigal-son-360p-eng.mp4" },
-  { id: "2014-11-0026-lazarus-is-raised-from-the-dead", quote: "I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live.", reference: "John 11:25", title: "Lazarus Is Raised from the Dead", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0026-lazarus-is-raised-from-the-dead-360p-eng.mp4" },
-  { id: "2011-10-0064-suffer-the-little-children-to-come-unto-me", quote: "Suffer little children, and forbid them not, to come unto me: for of such is the kingdom of heaven.", reference: "Matthew 19:14", title: "Suffer the Little Children to Come unto Me", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0064-suffer-the-little-children-to-come-unto-me-360p-eng.mp4" },
-  { id: "2011-10-0056-forgive-70-times-7", quote: "I say not unto thee, Until seven times: but, Until seventy times seven.", reference: "Matthew 18:22", title: "Forgive 70 Times 7", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0056-forgive-70-times-7-360p-eng.mp4" },
-  { id: "2011-10-013-the-last-supper", quote: "A new commandment I give unto you, That ye love one another; as I have loved you, that ye also love one another.", reference: "John 13:34", title: "The Last Supper", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-013-the-last-supper-360p-eng.mp4" },
-  { id: "2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy", quote: "Son, thy sins be forgiven thee.", reference: "Mark 2:5", title: "Jesus Forgives Sins and Heals a Man Stricken with Palsy", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy-360p-eng.mp4" },
-  { id: "2014-01-0010-the-risen-lord-appears-to-the-apostles", quote: "Peace be unto you.", reference: "Luke 24:36", title: "The Risen Lord Appears to the Apostles", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0010-the-risen-lord-appears-to-the-apostles-360p-eng.mp4" },
+  { id: "2011-10-0061-seek-ye-the-kingdom-of-god", quote: "Seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.", reference: "Matthew 6:33", title: "Seek Ye the Kingdom of God", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0061-seek-ye-the-kingdom-of-god-720p-eng.mp4" },
+  { id: "2011-10-0032-sermon-on-the-mount-the-beatitudes", quote: "Blessed are the poor in spirit: for theirs is the kingdom of heaven.", reference: "Matthew 5:3", title: "Sermon on the Mount: The Beatitudes", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0032-sermon-on-the-mount-the-beatitudes-720p-eng.mp4" },
+  { id: "2011-10-0034-sermon-on-the-mount-the-lords-prayer", quote: "After this manner therefore pray ye: Our Father which art in heaven, Hallowed be thy name.", reference: "Matthew 6:9", title: "Sermon on the Mount: The Lord's Prayer", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0034-sermon-on-the-mount-the-lords-prayer-720p-eng.mp4" },
+  { id: "2014-01-0030-calming-the-tempest", quote: "Peace, be still.", reference: "Mark 4:39", title: "Calming the Tempest", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0030-calming-the-tempest-720p-eng.mp4" },
+  { id: "2014-11-0024-wherefore-didst-thou-doubt", quote: "Be of good cheer; it is I; be not afraid.", reference: "Matthew 14:27", title: "Wherefore Didst Thou Doubt?", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0024-wherefore-didst-thou-doubt-720p-eng.mp4" },
+  { id: "2011-10-0010-parable-of-the-good-samaritan", quote: "Go, and do thou likewise.", reference: "Luke 10:37", title: "Parable of the Good Samaritan", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0010-parable-of-the-good-samaritan-720p-eng.mp4" },
+  { id: "2011-10-0059-the-good-shepherd-and-other-sheep-i-have", quote: "I am the good shepherd: the good shepherd giveth his life for the sheep.", reference: "John 10:11", title: "The Good Shepherd and Other Sheep I Have", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0059-the-good-shepherd-and-other-sheep-i-have-720p-eng.mp4" },
+  { id: "2011-10-0011-jesus-teaches-a-samaritan-woman", quote: "Whosoever drinketh of the water that I shall give him shall never thirst; but the water that I shall give him shall be in him a well of water springing up into everlasting life.", reference: "John 4:14", title: "Jesus Teaches a Samaritan Woman", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0011-jesus-teaches-a-samaritan-woman-720p-eng.mp4" },
+  { id: "2011-10-0055-the-prodigal-son", quote: "For this my son was dead, and is alive again; he was lost, and is found.", reference: "Luke 15:24", title: "The Prodigal Son", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0055-the-prodigal-son-720p-eng.mp4" },
+  { id: "2014-11-0026-lazarus-is-raised-from-the-dead", quote: "I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live.", reference: "John 11:25", title: "Lazarus Is Raised from the Dead", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0026-lazarus-is-raised-from-the-dead-720p-eng.mp4" },
+  { id: "2011-10-0064-suffer-the-little-children-to-come-unto-me", quote: "Suffer little children, and forbid them not, to come unto me: for of such is the kingdom of heaven.", reference: "Matthew 19:14", title: "Suffer the Little Children to Come unto Me", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0064-suffer-the-little-children-to-come-unto-me-720p-eng.mp4" },
+  { id: "2011-10-0056-forgive-70-times-7", quote: "I say not unto thee, Until seven times: but, Until seventy times seven.", reference: "Matthew 18:22", title: "Forgive 70 Times 7", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0056-forgive-70-times-7-720p-eng.mp4" },
+  { id: "2011-10-013-the-last-supper", quote: "A new commandment I give unto you, That ye love one another; as I have loved you, that ye also love one another.", reference: "John 13:34", title: "The Last Supper", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-013-the-last-supper-720p-eng.mp4" },
+  { id: "2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy", quote: "Son, thy sins be forgiven thee.", reference: "Mark 2:5", title: "Jesus Forgives Sins and Heals a Man Stricken with Palsy", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy-720p-eng.mp4" },
+  { id: "2014-01-0010-the-risen-lord-appears-to-the-apostles", quote: "Peace be unto you.", reference: "Luke 24:36", title: "The Risen Lord Appears to the Apostles", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0010-the-risen-lord-appears-to-the-apostles-720p-eng.mp4" },
 ];
 
 // --- CONFIGURATION ---
@@ -4635,11 +4636,21 @@ function renderDailyWord() {
   return entry;
 }
 
+async function purgeLegacyDailyVideoCaches() {
+  if (!window.caches || typeof caches.delete !== 'function') return;
+  try {
+    await Promise.all((DAILY_VIDEO_CACHE_LEGACY || []).map((key) => caches.delete(key)));
+  } catch (err) {
+    // Legacy buckets can already be gone.
+  }
+}
+
 async function syncDailyVideoCache() {
   if (!window.caches || typeof caches.open !== 'function') {
     setDailyVideoCacheState('missing');
     return null;
   }
+  await purgeLegacyDailyVideoCaches();
   const entry = getDailyWordEntry();
   if (!entry || !entry.url) return null;
   try {
