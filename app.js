@@ -232,5 +232,13 @@ setInterval(loadRemoteData, DATA_REFRESH_MS);
 
 // Register Service Worker for Offline PWA Support
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    setInterval(() => reg.update(), DATA_REFRESH_MS);
+  }).catch(() => {});
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
 }
