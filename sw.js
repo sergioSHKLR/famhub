@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-hub-v6';
+const CACHE_NAME = 'family-hub-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const ASSETS = [
   './manifest.json',
   './data.json',
   './assets/chef-menu.webp',
+  './assets/chef-stage.png',
+  './assets/chef-loop.mp4',
   './favicon.svg'
 ];
 

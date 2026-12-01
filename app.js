@@ -213,6 +213,7 @@ let events = JSON.parse(localStorage.getItem('hub_events')) || [];
 let repos = JSON.parse(localStorage.getItem('hub_repos')) || [];
 
 let isArtMode = false;
+let isMenuView = false;
 let isSleeping = false;
 let isBreathing = false;
 let breatherTimer = null;
@@ -244,6 +245,10 @@ let weatherTimer = null;
 let countdowns = [];
 let remoteMenu = { date: '', items: [] };
 let albumPhotos = [];
+let localPhotos = [];
+let localPhotosReady = false;
+let localPhotosReadyResolve;
+const localPhotosReadyPromise = new Promise((resolve) => { localPhotosReadyResolve = resolve; });
 let artTheme = localStorage.getItem(ART_THEME_KEY) || 'all';
 let slideHoldTimer = null;
 let announceClearTimer = null;
@@ -307,8 +312,16 @@ function allThemePhotos() {
   return dedupePhotos(list);
 }
 
+function hasLocalPhotos() {
+  return Array.isArray(localPhotos) && localPhotos.length > 0;
+}
+
+function personalPhotoList() {
+  return dedupePhotos((localPhotos || []).concat(albumPhotos || []));
+}
+
 function hasPersonalPhotos() {
-  return Array.isArray(albumPhotos) && albumPhotos.length > 0;
+  return personalPhotoList().length > 0;
 }
 
 function isValidArtTheme(id) {
@@ -319,10 +332,11 @@ function isValidArtTheme(id) {
 
 function photoList() {
   const theme = isValidArtTheme(artTheme) ? artTheme : 'all';
-  if (theme === 'personal') return hasPersonalPhotos() ? albumPhotos.slice() : allThemePhotos();
+  if (theme === 'personal') return hasPersonalPhotos() ? personalPhotoList() : allThemePhotos();
   if (theme === 'all') {
     const combined = allThemePhotos();
-    if (hasPersonalPhotos()) return dedupePhotos(albumPhotos.concat(combined));
+    const personal = personalPhotoList();
+    if (personal.length) return dedupePhotos(personal.concat(combined));
     return combined;
   }
   const pack = themePhotos(theme);
@@ -824,6 +838,162 @@ function mergePhotos(remote) {
   }).filter(Boolean);
 }
 
+
+const LOCAL_PHOTO_DB = 'famhub_local_photos';
+const LOCAL_PHOTO_STORE = 'photos';
+
+function revokeLocalPhotoUrls() {
+  (localPhotos || []).forEach((item) => {
+    const url = item && (item.url || item.src);
+    if (url && String(url).startsWith('blob:')) {
+      try { URL.revokeObjectURL(url); } catch (err) { /* ignore */ }
+    }
+  });
+}
+
+function openLocalPhotoDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    const req = indexedDB.open(LOCAL_PHOTO_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(LOCAL_PHOTO_STORE)) {
+        db.createObjectStore(LOCAL_PHOTO_STORE, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+  });
+}
+
+function waitForIdbTx(tx) {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('IndexedDB transaction failed'));
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
+  });
+}
+
+function idbRequest(req) {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function loadLocalPhotos() {
+  revokeLocalPhotoUrls();
+  localPhotos = [];
+  try {
+    const db = await openLocalPhotoDb();
+    const tx = db.transaction(LOCAL_PHOTO_STORE, 'readonly');
+    const rows = await idbRequest(tx.objectStore(LOCAL_PHOTO_STORE).getAll());
+    db.close();
+    const records = (rows || []).slice().sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
+    localPhotos = records.map((row) => {
+      if (!row || !row.blob) return null;
+      const url = URL.createObjectURL(row.blob);
+      const name = String(row.name || 'Personal').trim() || 'Personal';
+      return { id: row.id, url, src: url, caption: name, label: name, local: true };
+    }).filter(Boolean);
+  } catch (err) {
+    localPhotos = [];
+  }
+  return localPhotos;
+}
+
+function onLocalPhotosChanged() {
+  if (localPhotosReady && artTheme === 'personal' && !hasPersonalPhotos()) {
+    artTheme = 'all';
+    localStorage.setItem(ART_THEME_KEY, artTheme);
+  }
+  if (photoList().length) setPhoto(artTheme === 'personal' ? 0 : photoIdx);
+  renderArtMenu();
+}
+
+async function addLocalPhotos(files) {
+  const list = [...(files || [])].filter((file) => file && typeof file.type === 'string' && file.type.startsWith('image/') && file.size > 0);
+  if (!list.length) return 0;
+  const db = await openLocalPhotoDb();
+  const tx = db.transaction(LOCAL_PHOTO_STORE, 'readwrite');
+  const store = tx.objectStore(LOCAL_PHOTO_STORE);
+  const now = Date.now();
+  list.forEach((file, i) => {
+    store.put({
+      id: `local-${now}-${i}-${Math.random().toString(36).slice(2, 8)}`,
+      blob: file,
+      name: file.name || 'Photo',
+      type: file.type,
+      addedAt: now + i
+    });
+  });
+  await waitForIdbTx(tx);
+  db.close();
+  await loadLocalPhotos();
+  if (hasPersonalPhotos()) {
+    artTheme = 'personal';
+    localStorage.setItem(ART_THEME_KEY, artTheme);
+  }
+  onLocalPhotosChanged();
+  return list.length;
+}
+
+async function clearLocalPhotos() {
+  try {
+    const db = await openLocalPhotoDb();
+    const tx = db.transaction(LOCAL_PHOTO_STORE, 'readwrite');
+    tx.objectStore(LOCAL_PHOTO_STORE).clear();
+    await waitForIdbTx(tx);
+    db.close();
+  } catch (err) {
+    // Still drop in-memory URLs if the database is unavailable.
+  }
+  revokeLocalPhotoUrls();
+  localPhotos = [];
+  onLocalPhotosChanged();
+}
+
+function openLocalPhotoPicker() {
+  const input = document.getElementById('local-photo-input');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+function initLocalPhotoPicker() {
+  const input = document.getElementById('local-photo-input');
+  if (!input || input.dataset.bound === '1') return;
+  input.dataset.bound = '1';
+  input.addEventListener('change', async () => {
+    const files = input.files;
+    if (!files || !files.length) return;
+    try {
+      await addLocalPhotos(files);
+    } catch (err) {
+      // Local add can fail if IndexedDB is blocked; leave the menu usable.
+    }
+    input.value = '';
+  });
+}
+
+async function initLocalPhotos() {
+  try {
+    initLocalPhotoPicker();
+    await loadLocalPhotos();
+    const stored = localStorage.getItem(ART_THEME_KEY);
+    if (stored && isValidArtTheme(stored)) artTheme = stored;
+  } catch (err) {
+    // IndexedDB can be blocked; keep the dashboard running without local album.
+  } finally {
+    localPhotosReady = true;
+    if (typeof localPhotosReadyResolve === 'function') localPhotosReadyResolve();
+  }
+  onLocalPhotosChanged();
+}
+
 function mergeMenu(remote) {
   if (!remote || typeof remote !== 'object') return { date: '', items: [] };
   const items = Array.isArray(remote.items)
@@ -870,6 +1040,9 @@ function mergeRoutines(remote) {
 }
 
 async function loadRemoteData() {
+  if (!localPhotosReady) {
+    try { await localPhotosReadyPromise; } catch (err) { /* continue */ }
+  }
   try {
     const res = await fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) {
@@ -921,7 +1094,7 @@ async function loadRemoteData() {
       const nextPhotos = mergePhotos(data.photos);
       const changed = JSON.stringify(nextPhotos) !== JSON.stringify(albumPhotos);
       albumPhotos = nextPhotos;
-      if (artTheme === 'personal' && !hasPersonalPhotos()) {
+      if (localPhotosReady && artTheme === 'personal' && !hasPersonalPhotos()) {
         artTheme = 'all';
         localStorage.setItem(ART_THEME_KEY, artTheme);
       }
@@ -1173,18 +1346,22 @@ function isMenuPlaceholder(items) {
   return items.length === 1 && items[0].trim().toLowerCase() === MENU_PLACEHOLDER.toLowerCase();
 }
 
-function renderMenu(mode = 'fade') {
-  const host = document.getElementById('menu-text');
-  if (!host) return;
+function menuDisplayState() {
   const items = getTodaysMenuItems();
   const placeholder = isMenuPlaceholder(items);
-  const lines = placeholder ? MENU_PLACEHOLDER_LINES : items;
-  host.classList.toggle('is-placeholder', placeholder);
+  return { items, placeholder, lines: placeholder ? MENU_PLACEHOLDER_LINES : items };
+}
+
+function currentMenuLanguage() {
+  const { items, placeholder } = menuDisplayState();
+  if (placeholder) return 'en-US';
+  return detectMenuLanguage(items.join(' '));
+}
+
+function fillChalkHost(host, lines, mode) {
+  if (!host) return;
   host.classList.remove('is-scribbling');
   host.innerHTML = '';
-  const count = placeholder ? 1 : lines.length;
-  const size = count <= 1 ? '1.2em' : count === 2 ? '1.05em' : count === 3 ? '0.92em' : '0.8em';
-  host.style.fontSize = `clamp(0.62rem, 2.1vw, ${size.replace('em', 'rem')})`;
   if (mode === 'scribble') {
     scribbleChalkLines(host, lines);
     return;
@@ -1195,7 +1372,32 @@ function renderMenu(mode = 'fade') {
     row.textContent = line;
     host.appendChild(row);
   });
-  restartChalkAnim();
+}
+
+function renderBistroMenu(mode = 'fade') {
+  const host = document.getElementById('bistro-menu-text');
+  const title = document.getElementById('bistro-title');
+  if (!host && !title) return;
+  const { placeholder, lines } = menuDisplayState();
+  const lang = currentMenuLanguage();
+  if (title) title.textContent = MENU_LANG_TITLE[lang] || MENU_LANG_TITLE['en-US'];
+  if (!host) return;
+  host.classList.toggle('is-placeholder', placeholder);
+  fillChalkHost(host, lines, mode);
+}
+
+function renderMenu(mode = 'fade') {
+  const host = document.getElementById('menu-text');
+  const { placeholder, lines } = menuDisplayState();
+  if (host) {
+    host.classList.toggle('is-placeholder', placeholder);
+    const count = placeholder ? 1 : lines.length;
+    const size = count <= 1 ? '1.2em' : count === 2 ? '1.05em' : count === 3 ? '0.92em' : '0.8em';
+    host.style.fontSize = `clamp(0.62rem, 2.1vw, ${size.replace('em', 'rem')})`;
+    fillChalkHost(host, lines, mode);
+    if (mode !== 'scribble') restartChalkAnim();
+  }
+  renderBistroMenu(isMenuView ? mode : 'fade');
 }
 
 function scribbleChalkLines(host, lines) {
@@ -1224,8 +1426,14 @@ const MENU_LANG_INTRO = {
   'es-ES': 'Menú de hoy:'
 };
 
+const MENU_LANG_TITLE = {
+  'pt-BR': 'Cardápio de Hoje',
+  'en-US': "Today's Menu",
+  'es-ES': 'Menú de Hoy'
+};
+
 const MENU_LANG_WORDS = {
-  'pt-BR': ['hoje', 'cardápio', 'cardapio', 'feijoada', 'farofa', 'feijão', 'feijao', 'frango', 'peixe', 'almoço', 'almoco', 'jantar', 'sobremesa', 'mandioca', 'aipim', 'linguiça', 'linguica', 'churrasco', 'moqueca', 'tutu', 'couve', 'laranja', 'pão', 'pao', 'queijo', 'arroz', 'salada', 'sopa', 'carne', 'feito', 'grelhado', 'assado', 'cozido', 'legumes', 'banana', 'aipim', 'vai'],
+  'pt-BR': ['hoje', 'cardápio', 'cardapio', 'feijoada', 'farofa', 'feijão', 'feijao', 'frango', 'peixe', 'almoço', 'almoco', 'jantar', 'sobremesa', 'mandioca', 'aipim', 'linguiça', 'linguica', 'churrasco', 'moqueca', 'tutu', 'couve', 'laranja', 'pão', 'pao', 'queijo', 'arroz', 'salada', 'sopa', 'carne', 'feito', 'grelhado', 'grelhada', 'assado', 'cozido', 'legumes', 'banana', 'aipim', 'vai', 'picanha', 'alho', 'tropeiro', 'rúcula', 'rucula', 'mousse', 'maracujá', 'maracuja', 'fresca'],
   'en-US': ['today', 'menu', 'chicken', 'beef', 'pork', 'fish', 'rice', 'beans', 'salad', 'soup', 'dessert', 'bread', 'cheese', 'dinner', 'lunch', 'breakfast', 'grilled', 'roasted', 'steak', 'pasta', 'sauce', 'potato', 'potatoes', 'vegetables', 'tomato', 'tomatoes', 'with'],
   'es-ES': ['hoy', 'menú', 'menu', 'pollo', 'pescado', 'ensalada', 'sopa', 'postre', 'pan', 'queso', 'almuerzo', 'cena', 'empanada', 'paella', 'tortilla', 'arroz', 'carne', 'asado', 'sopa']
 };
@@ -1332,27 +1540,121 @@ function showMenuSlideAndHold(ms) {
   holdSlideCycle(ms || 22000);
 }
 
-function playChefAnnouncement() {
-  const stage = document.getElementById('chef-stage');
-  if (stage) {
+function pulseChefAnnouncement() {
+  const stages = [
+    document.getElementById('chef-stage'),
+    document.getElementById('menu-chef-figure')
+  ].filter(Boolean);
+  stages.forEach((stage) => {
     stage.classList.remove('is-announcing');
     void stage.offsetWidth;
     stage.classList.add('is-announcing');
-    if (announceClearTimer) clearTimeout(announceClearTimer);
-    announceClearTimer = setTimeout(() => {
-      stage.classList.remove('is-announcing');
-      announceClearTimer = null;
-    }, 7000);
-  }
+  });
+  if (announceClearTimer) clearTimeout(announceClearTimer);
+  announceClearTimer = setTimeout(() => {
+    stages.forEach((stage) => stage.classList.remove('is-announcing'));
+    announceClearTimer = null;
+  }, 7000);
+}
+
+function playChefAnnouncement() {
+  pulseChefAnnouncement();
   renderMenu('scribble');
   return announceMenuSpeech();
 }
 
-function playKitchenView() {
+let chefLoopBound = false;
+
+function startChefLoop() {
+  const video = document.getElementById('chef-loop');
+  const figure = document.getElementById('menu-chef-figure');
+  if (!video || !figure) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const markFallback = () => {
+    figure.classList.add('is-fallback');
+    figure.classList.remove('has-video');
+    try { video.pause(); } catch (err) { /* ignore */ }
+  };
+  const markVideo = () => {
+    figure.classList.add('has-video');
+    figure.classList.remove('is-fallback');
+  };
+  if (!chefLoopBound) {
+    chefLoopBound = true;
+    video.addEventListener('loadeddata', () => {
+      if (video.readyState >= 2 && video.videoWidth > 0) markVideo();
+    });
+    video.addEventListener('playing', markVideo);
+    video.addEventListener('error', markFallback);
+  }
+  if (reduced) {
+    figure.classList.add('is-still');
+    markFallback();
+    return;
+  }
+  figure.classList.remove('is-still');
+  const tryPlay = () => {
+    const play = video.play();
+    if (play && typeof play.then === 'function') play.then(markVideo).catch(markFallback);
+  };
+  if (video.readyState >= 2 && video.videoWidth > 0) {
+    markVideo();
+    tryPlay();
+  } else {
+    try { video.load(); } catch (err) { /* ignore */ }
+    tryPlay();
+    setTimeout(() => {
+      if (!figure.classList.contains('has-video')) markFallback();
+    }, 900);
+  }
+}
+
+function stopChefLoop() {
+  const video = document.getElementById('chef-loop');
+  if (!video) return;
+  try { video.pause(); } catch (err) { /* ignore */ }
+}
+
+function syncMenuViewChrome() {
+  const panel = document.getElementById('bistro-panel');
+  const stage = document.getElementById('menu-chef-stage');
+  const kitchenBtn = document.getElementById('btn-kitchen');
+  document.body.classList.toggle('menu-view-active', isMenuView);
+  if (panel) {
+    panel.hidden = !isMenuView;
+    panel.setAttribute('aria-hidden', isMenuView ? 'false' : 'true');
+  }
+  if (stage) stage.hidden = !isMenuView;
+  if (kitchenBtn) kitchenBtn.setAttribute('aria-pressed', isMenuView ? 'true' : 'false');
+}
+
+function openMenuView(options = {}) {
   closeHubMenus();
   if (isArtMode) setArtMode(false);
-  showMenuSlideAndHold(24000);
-  playChefAnnouncement();
+  isMenuView = true;
+  syncMenuViewChrome();
+  applyColumnShift();
+  applySpotlight();
+  startChefLoop();
+  if (options.announce === false) renderBistroMenu();
+  else playChefAnnouncement();
+}
+
+function closeMenuView() {
+  if (!isMenuView) return;
+  isMenuView = false;
+  syncMenuViewChrome();
+  stopMenuSpeech();
+  stopChefLoop();
+  const figure = document.getElementById('menu-chef-figure');
+  if (figure) figure.classList.remove('is-announcing');
+  applyColumnShift();
+  applySpotlight();
+}
+
+function playKitchenView() {
+  closeHubMenus();
+  openMenuView({ announce: true });
 }
 
 function saveMenuItems(items) {
@@ -1380,11 +1682,39 @@ function closeMenuEditor() {
   else modal.removeAttribute('open');
 }
 
+function initBistroPanel() {
+  const announce = document.getElementById('btn-bistro-announce');
+  const edit = document.getElementById('btn-bistro-edit');
+  const closeBtn = document.getElementById('btn-bistro-close');
+  if (announce) {
+    announce.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      playChefAnnouncement();
+    });
+  }
+  if (edit) {
+    edit.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openMenuEditor();
+    });
+  }
+  if (closeBtn) {
+    closeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeMenuView();
+    });
+  }
+}
+
 function initMenuEditor() {
   const btn = document.getElementById('btn-menu');
   const modal = document.getElementById('menu-modal');
   const form = document.getElementById('menu-form');
   const input = document.getElementById('menu-input');
+  initBistroPanel();
   if (btn) {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -1840,11 +2170,26 @@ function renderArtMenu() {
   const wasOpen = !host.hidden;
   host.innerHTML = '';
 
+  const nextPhoto = document.createElement('button');
+  nextPhoto.type = 'button';
+  nextPhoto.className = 'art-next';
+  nextPhoto.setAttribute('role', 'menuitem');
+  nextPhoto.textContent = 'Next Photo';
+  nextPhoto.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeHubMenus();
+    if (!photoList().length) return;
+    setPhoto(photoIdx + 1);
+  });
+  host.appendChild(nextPhoto);
+
   const start = document.createElement('button');
   start.type = 'button';
   start.className = 'art-start';
   start.setAttribute('role', 'menuitem');
-  start.textContent = isArtMode ? 'Art Mode on' : 'Start Art Mode';
+  start.textContent = isArtMode ? 'Art Mode on' : 'Art Mode';
+  if (isArtMode) start.classList.add('is-checked');
   start.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -1874,20 +2219,49 @@ function renderArtMenu() {
     host.appendChild(btn);
   });
 
-  if (hasPersonalPhotos()) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'art-personal';
-    btn.setAttribute('role', 'menuitem');
-    btn.dataset.theme = 'personal';
-    btn.textContent = 'Personal';
-    if (artTheme === 'personal') btn.classList.add('is-checked');
-    btn.addEventListener('click', (e) => {
+  const personalBtn = document.createElement('button');
+  personalBtn.type = 'button';
+  personalBtn.className = 'art-personal';
+  personalBtn.setAttribute('role', 'menuitem');
+  personalBtn.dataset.theme = 'personal';
+  personalBtn.textContent = `Personal (${personalPhotoList().length})`;
+  if (artTheme === 'personal' && hasPersonalPhotos()) personalBtn.classList.add('is-checked');
+  personalBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!hasPersonalPhotos()) {
+      openLocalPhotoPicker();
+      return;
+    }
+    setArtTheme('personal', { enterArt: true, fresh: true });
+  });
+  host.appendChild(personalBtn);
+
+  const addLocal = document.createElement('button');
+  addLocal.type = 'button';
+  addLocal.className = 'art-add-local';
+  addLocal.setAttribute('role', 'menuitem');
+  addLocal.textContent = '+ Add Local Photos';
+  addLocal.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openLocalPhotoPicker();
+  });
+  host.appendChild(addLocal);
+
+  if (hasLocalPhotos()) {
+    const clearLocal = document.createElement('button');
+    clearLocal.type = 'button';
+    clearLocal.className = 'art-clear-local';
+    clearLocal.setAttribute('role', 'menuitem');
+    clearLocal.textContent = 'Clear Local';
+    clearLocal.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      setArtTheme('personal', { enterArt: true, fresh: true });
+      const ok = window.confirm('Remove all locally added photos from this tablet? Photos in data.json are not affected.');
+      if (ok) clearLocalPhotos();
     });
-    host.appendChild(btn);
+    host.appendChild(clearLocal);
   }
 
   host.hidden = !wasOpen;
@@ -1949,13 +2323,22 @@ function initHubMenus() {
       closeHubMenus();
       return;
     }
+    const menuModal = document.getElementById('menu-modal');
+    if (menuModal && menuModal.open) return;
+    const eventModal = document.getElementById('event-modal');
+    if (eventModal && eventModal.open) return;
     const overlay = document.getElementById('timer-overlay');
     if (overlay && !overlay.hidden && !timerDone) {
       e.preventDefault();
       closeTimerOverlay();
+      return;
+    }
+    if (isMenuView) {
+      e.preventDefault();
+      closeMenuView();
     }
   });
-  if (!isValidArtTheme(artTheme)) {
+  if (!isValidArtTheme(artTheme) && !(artTheme === 'personal' && !localPhotosReady)) {
     artTheme = 'all';
     localStorage.setItem(ART_THEME_KEY, artTheme);
   }
@@ -1973,6 +2356,12 @@ function updateNightDim() {
 }
 
 function panels() {
+  if (isMenuView) {
+    return [
+      document.querySelector('.left-panel'),
+      document.querySelector('.bistro-panel')
+    ].filter(Boolean);
+  }
   return [
     document.querySelector('.left-panel'),
     document.querySelector('.center-panel'),
@@ -1989,7 +2378,9 @@ function applySpotlight() {
 }
 
 function rotateSpotlight() {
-  spotlightIdx = (spotlightIdx + 1) % 3;
+  const list = panels();
+  if (!list.length) return;
+  spotlightIdx = (spotlightIdx + 1) % list.length;
   applySpotlight();
 }
 
@@ -2013,7 +2404,7 @@ function endBreather() {
 }
 
 function startBreather() {
-  if (isSleeping || isArtMode) return;
+  if (isSleeping || isArtMode || isMenuView) return;
   isBreathing = true;
   document.body.classList.add('is-breathing');
   setPhoto(photoIdx + 1);
@@ -2023,13 +2414,14 @@ function startBreather() {
 
 function applyColumnShift() {
   document.body.classList.remove('col-shift-1', 'col-shift-2');
+  if (isMenuView) return;
   if (columnShift === 1) document.body.classList.add('col-shift-1');
   if (columnShift === 2) document.body.classList.add('col-shift-2');
 }
 
 function swapColumns() {
   if (columnSwapBusy) return Promise.resolve();
-  if (isSleeping) return Promise.resolve();
+  if (isSleeping || isMenuView) return Promise.resolve();
   columnSwapBusy = true;
   document.body.classList.add('is-column-fading');
   return new Promise((resolve) => {
@@ -2053,9 +2445,10 @@ function setArtMode(on) {
     btn.setAttribute('aria-pressed', isArtMode ? 'true' : 'false');
     btn.title = isArtMode
       ? 'Art Mode on — tap the screen or cover the camera for about a second to return to the dashboard.'
-      : 'Art — pick a photo theme or enter Art Mode. Cover the camera for about a second, then uncover, to toggle.';
+      : 'Art — next photo, Art Mode, or pick a theme. Cover the camera for about a second, then uncover, to toggle Art Mode.';
   }
   if (isArtMode) {
+    if (isMenuView) closeMenuView();
     endBreather();
     closeHubMenus();
   }
@@ -2108,11 +2501,11 @@ function displayCareTick() {
     rotateSpotlight();
     lastSpotlightAt = now;
   }
-  if (!isArtMode && now - lastBreatherAt >= BREATHER_INTERVAL_MS) {
+  if (!isArtMode && !isMenuView && now - lastBreatherAt >= BREATHER_INTERVAL_MS) {
     startBreather();
     lastBreatherAt = now;
   }
-  if (!isArtMode && !isBreathing && !columnSwapBusy && now - lastColumnSwapAt >= COLUMN_SWAP_MS) {
+  if (!isArtMode && !isMenuView && !isBreathing && !columnSwapBusy && now - lastColumnSwapAt >= COLUMN_SWAP_MS) {
     lastColumnSwapAt = now;
     swapColumns();
   }
@@ -2120,7 +2513,7 @@ function displayCareTick() {
 
 function isControlTarget(target) {
   if (!target || !target.closest) return false;
-  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal'));
+  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal, #bistro-panel, #menu-chef-stage'));
 }
 
 function onUserActivity(e) {
@@ -2500,14 +2893,19 @@ function attachTestHook() {
     resetTimer,
     openMenuEditor,
     playKitchenView,
+    openMenuView,
+    closeMenuView,
     detectMenuLanguage,
     announceMenuSpeech,
     setArtTheme,
     photoList,
+    addLocalPhotos,
+    clearLocalPhotos,
     closeHubMenus,
     toggleHubMenu,
     getState: () => ({
       isArtMode,
+      isMenuView,
       isSleeping,
       isBreathing,
       columnShift,
@@ -2527,14 +2925,18 @@ function attachTestHook() {
       timerDone,
       timerRemainingMs,
       dataUpdatedAt,
-      albumCount: albumPhotos.length
+      albumCount: albumPhotos.length,
+      localCount: localPhotos.length,
+      personalCount: personalPhotoList().length
     })
   };
 }
 
 // --- EVENT LISTENERS & INIT ---
-document.getElementById('btn-next-photo').onclick = () => setPhoto(photoIdx + 1);
-document.getElementById('btn-next-quote').onclick = () => setQuote(quoteIdx + 1);
+const nextPhotoBtn = document.getElementById('btn-next-photo');
+if (nextPhotoBtn) nextPhotoBtn.onclick = () => setPhoto(photoIdx + 1);
+const nextQuoteBtn = document.getElementById('btn-next-quote');
+if (nextQuoteBtn) nextQuoteBtn.onclick = () => setQuote(quoteIdx + 1);
 
 document.getElementById('task-form').onsubmit = (e) => {
   e.preventDefault();
@@ -2590,6 +2992,7 @@ initInsightPane();
 initDisplayCare();
 initArtAndPresence();
 initHubMenus();
+initLocalPhotos();
 initMenuEditor();
 initRoutinesForm();
 initTimer();

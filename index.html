@@ -68,6 +68,16 @@
           <div class="slide-dots" id="slide-dots"></div>
         </div>
 
+        <div class="menu-chef-stage" id="menu-chef-stage" hidden>
+          <div class="menu-chef-figure is-fallback" id="menu-chef-figure">
+            <div class="menu-chef-glow" aria-hidden="true"></div>
+            <video id="chef-loop" autoplay loop muted playsinline poster="assets/chef-stage.png" aria-label="Animated chef figurine announcing today's menu">
+              <source src="assets/chef-loop.mp4" type="video/mp4" />
+            </video>
+            <img class="menu-chef-still" src="assets/chef-stage.png" alt="Chef figurine announcing today's menu" width="1536" height="2048" />
+          </div>
+        </div>
+
         <div class="status-bar">
           <div class="status-left">
             <span id="photo-caption">Ambient Mode</span>
@@ -78,13 +88,9 @@
           </div>
           <div class="controls">
             <div class="hub-menu" id="art-menu-wrap">
-              <button id="btn-art" type="button" title="Art — pick a photo theme or enter Art Mode. Cover the camera for about a second, then uncover, to toggle." aria-label="Art" aria-haspopup="true" aria-expanded="false" aria-pressed="false">Art</button>
-              <div id="art-popover" class="hub-popover art-popover" hidden role="menu" aria-label="Art themes"></div>
+              <button id="btn-art" type="button" title="Art — next photo, Art Mode, or pick a theme. Cover the camera for about a second, then uncover, to toggle Art Mode." aria-label="Art" aria-haspopup="true" aria-expanded="false" aria-pressed="false">Art</button>
+              <div id="art-popover" class="hub-popover art-popover" hidden role="menu" aria-label="Art"></div>
             </div>
-            <button id="btn-presence" type="button" class="btn-presence" title="Presence — keep the screen awake when someone is in front. Uses the camera locally; nothing is recorded or sent." aria-label="Presence" aria-pressed="false">
-              <span id="presence-dot" class="presence-dot" aria-hidden="true"></span>
-              Presence
-            </button>
             <div class="hub-menu" id="kitchen-menu-wrap">
               <button id="btn-kitchen" type="button" title="Kitchen — view or set today's menu, or start a timer" aria-label="Kitchen" aria-haspopup="true" aria-expanded="false" aria-pressed="false">Kitchen</button>
               <div id="kitchen-popover" class="hub-popover" hidden role="menu" aria-label="Kitchen">
@@ -93,8 +99,10 @@
                 <button type="button" id="btn-kitchen-timer" role="menuitem">Timer</button>
               </div>
             </div>
-            <button id="btn-next-photo" title="Next Photo" aria-label="Next Photo">↻ Photo</button>
-            <button id="btn-next-quote" title="Next Quote" aria-label="Next Quote">↻ Quote</button>
+            <button id="btn-presence" type="button" class="btn-presence" title="Presence — keep the screen awake when someone is in front. Uses the camera locally; nothing is recorded or sent." aria-label="Presence" aria-pressed="false">
+              <span id="presence-dot" class="presence-dot" aria-hidden="true"></span>
+              Presence
+            </button>
           </div>
         </div>
       </section>
@@ -127,6 +135,35 @@
           <button type="submit">+</button>
         </form>
         <ul id="task-list" class="item-list"></ul>
+      </section>
+
+      <!-- Menu View: unified bistro chalkboard spanning schedule + tasks -->
+      <section class="panel bistro-panel" id="bistro-panel" hidden aria-hidden="true">
+        <div class="bistro-frame">
+          <svg class="bistro-flourish bistro-flourish-tl" viewBox="0 0 90 90" aria-hidden="true">
+            <path d="M18 62c2-18 14-34 34-42M18 62c14-4 28 2 36 14M22 20c16-2 34 8 40 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M14 48c10-2 16 8 8 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+          <svg class="bistro-flourish bistro-flourish-tr" viewBox="0 0 90 90" aria-hidden="true">
+            <path d="M72 62c-2-18-14-34-34-42M72 62c-14-4-28 2-36 14M68 20c-16-2-34 8-40 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M76 48c-10-2-16 8-8 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+          <svg class="bistro-flourish bistro-flourish-bl" viewBox="0 0 90 90" aria-hidden="true">
+            <path d="M18 28c2 18 14 34 34 42M18 28c14 4 28-2 36-14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <svg class="bistro-flourish bistro-flourish-br" viewBox="0 0 90 90" aria-hidden="true">
+            <path d="M72 28c-2 18-14 34-34 42M72 28c-14 4-28-2-36-14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <h2 class="bistro-title" id="bistro-title">Today's Menu</h2>
+          <div class="bistro-rule" aria-hidden="true"></div>
+          <div class="chalk-lines bistro-menu-text" id="bistro-menu-text"></div>
+          <div class="bistro-dust" aria-hidden="true"></div>
+          <div class="bistro-actions">
+            <button type="button" id="btn-bistro-announce" class="bistro-pill">Announce</button>
+            <button type="button" id="btn-bistro-edit" class="bistro-pill">Edit Menu</button>
+            <button type="button" id="btn-bistro-close" class="bistro-pill">Close</button>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -178,6 +215,7 @@
   </div>
 
   <div id="sleep-overlay" class="sleep-overlay" aria-hidden="true"></div>
+  <input type="file" id="local-photo-input" accept="image/*" multiple hidden />
 
   <script src="app.js"></script>
 </body>
