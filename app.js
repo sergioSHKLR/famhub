@@ -166,6 +166,19 @@ const RADIO_STATION_KEY = 'hub_radio_station';
 const RADIO_VOLUME_KEY = 'hub_radio_volume';
 const LOCAL_AUDIO_DB = 'famhub_local_audio';
 const LOCAL_AUDIO_STORE = 'tracks';
+/* Bundled US Country tracks: CC BY 4.0, instrumental only.
+   Kevin MacLeod (incompetech.com): Hillbilly Swing, Bama Country, Guts and Bourbon.
+   Jason Shaw (audionautix.com): Tennessee Hayride, Dirt Road Traveler, Hoedown.
+   See assets/audio/country/CREDITS.txt. */
+const COUNTRY_TRACKS = [
+  { id: 'hillbilly-swing', url: './assets/audio/country/01-hillbilly-swing.mp3', title: 'Hillbilly Swing', artist: 'Kevin MacLeod' },
+  { id: 'bama-country', url: './assets/audio/country/02-bama-country.mp3', title: 'Bama Country', artist: 'Kevin MacLeod' },
+  { id: 'guts-and-bourbon', url: './assets/audio/country/03-guts-and-bourbon.mp3', title: 'Guts and Bourbon', artist: 'Kevin MacLeod' },
+  { id: 'tennessee-hayride', url: './assets/audio/country/04-tennessee-hayride.mp3', title: 'Tennessee Hayride', artist: 'Jason Shaw' },
+  { id: 'dirt-road-traveler', url: './assets/audio/country/05-dirt-road-traveler.mp3', title: 'Dirt Road Traveler', artist: 'Jason Shaw' },
+  { id: 'hoedown', url: './assets/audio/country/06-hoedown.mp3', title: 'Hoedown', artist: 'Jason Shaw' }
+];
+
 const RADIO_STATIONS = [
   {
     id: 'elevator',
@@ -176,12 +189,11 @@ const RADIO_STATIONS = [
     backupUrl: 'https://c30.radioboss.fm/stream/1031'
   },
   {
-    id: 'acoustic',
-    label: 'Acoustic Guitar',
-    name: 'Acoustic Guitar',
-    backupName: 'Solo Guitar',
-    url: 'https://listen.181fm.com/181-classicalguitar_128k.mp3',
-    backupUrl: 'https://live.radioart.com/fSolo_guitar.mp3'
+    id: 'country',
+    label: 'US Country',
+    name: 'Offline Instrumental',
+    mode: 'bundle',
+    tracks: COUNTRY_TRACKS
   },
   {
     id: 'bossa',
@@ -327,6 +339,7 @@ let calendarView = localStorage.getItem(CALENDAR_VIEW_KEY) === 'weekly' ? 'weekl
 let calendarCursorYmd = '';
 let calendarSelectedYmd = '';
 let radioStationId = localStorage.getItem(RADIO_STATION_KEY) || 'elevator';
+if (radioStationId === 'acoustic') radioStationId = 'country';
 let radioVolume = (() => {
   const stored = localStorage.getItem(RADIO_VOLUME_KEY);
   if (stored == null || stored === '') return 50;
@@ -336,6 +349,9 @@ let radioVolume = (() => {
 let radioStatus = 'paused';
 let radioUsingBackup = false;
 let radioMode = 'stream';
+let countryOrder = [];
+let countryCursor = 0;
+
 let radioStallTimer = null;
 let radioSwitching = false;
 let radioPreduck = null;
@@ -2152,6 +2168,10 @@ function clearRadioStall() {
 
 function radioFallbackOrError() {
   clearRadioStall();
+  if (radioMode === 'bundle') {
+    playNextCountryTrack();
+    return;
+  }
   const station = currentRadioStation();
   if (radioMode === 'stream' && !radioUsingBackup && station.backupUrl) {
     radioUsingBackup = true;
@@ -2186,9 +2206,73 @@ function startRadioSource(url) {
   renderRadioFlyout();
 }
 
+function currentCountryTrack() {
+  if (!COUNTRY_TRACKS.length) return null;
+  if (!countryOrder.length) shuffleCountryTracks();
+  const id = countryOrder[countryCursor] || countryOrder[0];
+  return COUNTRY_TRACKS.find((track) => track.id === id) || COUNTRY_TRACKS[0];
+}
+
+function shuffleCountryTracks(avoidId) {
+  const ids = COUNTRY_TRACKS.map((track) => track.id);
+  for (let i = ids.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = ids[i];
+    ids[i] = ids[j];
+    ids[j] = tmp;
+  }
+  if (avoidId && ids.length > 1 && ids[0] === avoidId) {
+    const swap = ids.findIndex((id) => id !== avoidId);
+    if (swap > 0) {
+      const tmp = ids[0];
+      ids[0] = ids[swap];
+      ids[swap] = tmp;
+    }
+  }
+  countryOrder = ids;
+  countryCursor = 0;
+}
+
+function playNextCountryTrack() {
+  if (!COUNTRY_TRACKS.length) return;
+  const last = currentCountryTrack();
+  countryCursor += 1;
+  if (countryCursor >= countryOrder.length) shuffleCountryTracks(last && last.id);
+  const track = currentCountryTrack();
+  if (track) {
+    startRadioSource(track.url);
+    renderRadioFlyout();
+  }
+}
+
+function warmCountryCache() {
+  COUNTRY_TRACKS.forEach((track) => {
+    fetch(track.url, { cache: 'force-cache' }).catch(() => {});
+  });
+}
+
 function playRadio() {
   const audio = radioEl();
   if (!audio) return;
+  if (radioMode === 'bundle') {
+    if (!countryOrder.length) shuffleCountryTracks();
+    const track = currentCountryTrack();
+    if (!track) {
+      setRadioStatus('error', 'Country tracks missing');
+      return;
+    }
+    warmCountryCache();
+    const src = audio.currentSrc || audio.src || '';
+    const url = track.url;
+    if (src && !audio.error && (src === url || src.endsWith(url.replace(/^\.\//, '')) || src.includes('assets/audio/country/') && src.includes(url.split('/').pop()))) {
+      audio.volume = radioVolume / 100;
+      audio.play().then(() => setRadioStatus('playing')).catch(() => setRadioStatus('error', 'Unable to play'));
+      return;
+    }
+    startRadioSource(url);
+    renderRadioFlyout();
+    return;
+  }
   if (radioMode === 'local') {
     if (!localAudioTracks.length) {
       setRadioStatus('error', 'No local tracks');
@@ -2238,9 +2322,10 @@ function toggleRadioPlayback() {
 function selectRadioStation(id) {
   const station = RADIO_STATIONS.find((item) => item.id === id);
   if (!station) return;
-  radioMode = 'stream';
   radioStationId = station.id;
   radioUsingBackup = false;
+  radioMode = station.mode === 'bundle' ? 'bundle' : 'stream';
+  if (radioMode === 'bundle' && !countryOrder.length) shuffleCountryTracks();
   persistRadioPrefs();
   playRadio();
   renderRadioFlyout();
@@ -2389,6 +2474,9 @@ function renderRadioFlyout() {
     if (radioMode === 'local') {
       const track = currentLocalAudio();
       nameEl.textContent = track ? track.name : 'Local MP3s';
+    } else if (radioMode === 'bundle') {
+      const track = currentCountryTrack();
+      nameEl.textContent = track ? `US Country · ${track.title}` : 'US Country';
     } else {
       nameEl.textContent = radioUsingBackup
         ? `${station.label} · ${station.backupName || 'Backup'}`
@@ -2422,7 +2510,7 @@ function renderRadioFlyout() {
   }
   if (list) {
     list.querySelectorAll('.radio-station-btn').forEach((btn) => {
-      btn.classList.toggle('is-active', radioMode === 'stream' && btn.dataset.id === radioStationId);
+      btn.classList.toggle('is-active', radioMode !== 'local' && btn.dataset.id === radioStationId);
     });
   }
   if (clearBtn) clearBtn.hidden = !localAudioTracks.length;
@@ -2459,7 +2547,9 @@ function initRadio() {
       radioFallbackOrError();
     });
     audio.addEventListener('ended', () => {
+      if (radioStatus === 'paused') return;
       if (radioMode === 'local') playNextLocalAudio();
+      else if (radioMode === 'bundle') playNextCountryTrack();
     });
   }
   const playBtn = document.getElementById('btn-radio-play');
@@ -2513,6 +2603,8 @@ function initRadio() {
   }
   const valid = RADIO_STATIONS.some((station) => station.id === radioStationId);
   if (!valid) radioStationId = 'elevator';
+  const selected = currentRadioStation();
+  if (selected && selected.mode === 'bundle' && radioMode !== 'local') radioMode = 'bundle';
   renderRadioFlyout();
   loadLocalAudio().then(() => renderRadioFlyout()).catch(() => {});
 }
@@ -4171,6 +4263,7 @@ function attachTestHook() {
     stopRadio,
     toggleRadioPlayback,
     selectRadioStation,
+    playNextCountryTrack,
     setRadioVolume,
     addLocalAudio,
     clearLocalAudio,
@@ -4187,6 +4280,9 @@ function attachTestHook() {
       radioMode,
       radioVolume,
       radioUsingBackup,
+      countryTrack: (currentCountryTrack() || {}).title || '',
+      countryTrackUrl: (currentCountryTrack() || {}).url || '',
+      countryTrackId: (currentCountryTrack() || {}).id || '',
       radioSrc: (document.getElementById('hub-radio') || {}).currentSrc || (document.getElementById('hub-radio') || {}).src || '',
       localAudioCount: localAudioTracks.length,
       rainAlert,

@@ -1,0 +1,39 @@
+Famhub US Country (Offline Instrumental)
+=======================================
+
+Bundled tracks are strictly instrumental (zero vocals). Each file was
+re-encoded to 96 kbps, 44.1 kHz stereo and loudness-normalized
+(loudnorm I=-16, TP=-1.5, LRA=11) for even background playback.
+
+All source recordings are licensed under Creative Commons
+Attribution 4.0 International (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Attribution format:
+  Music: [Title] by [Artist] ([site]), Licensed under Creative Commons: By Attribution 4.0
+
+Tracks
+------
+01-hillbilly-swing.mp3
+  Hillbilly Swing — Kevin MacLeod (incompetech.com)
+  Banjo, fiddle, and guitar swing. CC BY 4.0.
+
+02-bama-country.mp3
+  Bama Country — Kevin MacLeod (incompetech.com)
+  Deep South country with harmonica, fiddle, guitar, and accordion. CC BY 4.0.
+
+03-guts-and-bourbon.mp3
+  Guts and Bourbon — Kevin MacLeod (incompetech.com)
+  Upbeat rural country with guitars, mandolin, bass, and drums. CC BY 4.0.
+
+04-tennessee-hayride.mp3
+  Tennessee Hayride — Jason Shaw (audionautix.com)
+  Instrumental country cue. CC BY 4.0.
+
+05-dirt-road-traveler.mp3
+  Dirt Road Traveler — Jason Shaw (audionautix.com)
+  Instrumental country cue. CC BY 4.0.
+
+06-hoedown.mp3
+  Hoedown — Jason Shaw (audionautix.com)
+  Instrumental country / hoedown cue. CC BY 4.0.

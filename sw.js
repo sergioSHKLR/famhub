@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-hub-v12';
+const CACHE_NAME = 'family-hub-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,14 @@ const ASSETS = [
   './assets/chef-stage.png',
   './assets/chef-loop.mp4',
   './assets/chalk-corner.png',
-  './favicon.svg'
+  './favicon.svg',
+  './assets/audio/country/CREDITS.txt',
+  './assets/audio/country/01-hillbilly-swing.mp3',
+  './assets/audio/country/02-bama-country.mp3',
+  './assets/audio/country/03-guts-and-bourbon.mp3',
+  './assets/audio/country/04-tennessee-hayride.mp3',
+  './assets/audio/country/05-dirt-road-traveler.mp3',
+  './assets/audio/country/06-hoedown.mp3'
 ];
 
 self.addEventListener('install', (e) => {
@@ -91,7 +98,18 @@ function isSameOrigin(request) {
   }
 }
 
+function isBundledCountryAudio(request) {
+  try {
+    const url = new URL(request.url);
+    return isSameOrigin(request) && /\/assets\/audio\/country\/[^/]+\.mp3$/i.test(url.pathname);
+  } catch (err) {
+    return false;
+  }
+}
+
 function isAudioStreamRequest(request) {
+  // Same-origin bundled country tracks are cached so US Country plays offline.
+  if (isBundledCountryAudio(request)) return false;
   const dest = request.destination;
   if (dest === 'audio' || dest === 'video') return true;
   try {
@@ -120,6 +138,15 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request))
+    caches.match(e.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(e.request).then((res) => {
+        if (res && res.ok && isBundledCountryAudio(e.request)) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy)).catch(() => {});
+        }
+        return res;
+      });
+    })
   );
 });
