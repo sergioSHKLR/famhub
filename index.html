@@ -126,7 +126,7 @@
               <span class="sync-dot" aria-hidden="true"></span>
               <span id="sync-label">Waiting for sync</span>
             </span>
-            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v18</span>
+            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v19</span>
           </div>
           <div class="controls">
             <div class="hub-menu" id="art-menu-wrap">
@@ -313,7 +313,7 @@
       <div class="settings-body">
         <section class="settings-section" id="settings-version-section">
           <h4>App Version &amp; Update</h4>
-          <div id="settings-app-version" class="settings-version">Famhub v18</div>
+          <div id="settings-app-version" class="settings-version">Famhub v19</div>
           <button type="button" id="btn-app-update">Refresh / Update App</button>
         </section>
         <section class="settings-section" id="settings-presence-section">
@@ -342,10 +342,34 @@
             <span>10-min Pre-Meal Chef Announcements</span>
           </label>
           <div class="settings-meal-times">
-            <label>Breakfast <input type="time" id="meal-time-breakfast" value="08:00" /></label>
-            <label>Lunch <input type="time" id="meal-time-lunch" value="12:30" /></label>
-            <label>Afternoon Snack <input type="time" id="meal-time-snack" value="16:00" /></label>
-            <label>Dinner <input type="time" id="meal-time-dinner" value="19:00" /></label>
+            <div class="settings-meal-row" data-meal-slot="breakfast">
+              <label class="settings-meal-enable" for="meal-announce-breakfast">
+                <input type="checkbox" id="meal-announce-breakfast" checked />
+                <span>Breakfast</span>
+              </label>
+              <input type="time" id="meal-time-breakfast" value="08:00" aria-label="Breakfast time" />
+            </div>
+            <div class="settings-meal-row" data-meal-slot="lunch">
+              <label class="settings-meal-enable" for="meal-announce-lunch">
+                <input type="checkbox" id="meal-announce-lunch" checked />
+                <span>Lunch</span>
+              </label>
+              <input type="time" id="meal-time-lunch" value="12:30" aria-label="Lunch time" />
+            </div>
+            <div class="settings-meal-row" data-meal-slot="snack">
+              <label class="settings-meal-enable" for="meal-announce-snack">
+                <input type="checkbox" id="meal-announce-snack" checked />
+                <span>Afternoon Snack</span>
+              </label>
+              <input type="time" id="meal-time-snack" value="16:00" aria-label="Afternoon snack time" />
+            </div>
+            <div class="settings-meal-row" data-meal-slot="dinner">
+              <label class="settings-meal-enable" for="meal-announce-dinner">
+                <input type="checkbox" id="meal-announce-dinner" checked />
+                <span>Dinner</span>
+              </label>
+              <input type="time" id="meal-time-dinner" value="19:00" aria-label="Dinner time" />
+            </div>
           </div>
           <div class="settings-chef-tests">
             <span>Test</span>

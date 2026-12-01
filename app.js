@@ -1,27 +1,73 @@
-const APP_VERSION = 'v18';
+const APP_VERSION = 'v19';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
 const DAILY_VIDEO_CACHE_LEGACY = ['famhub-daily-video-v1'];
 const DAILY_CC_KEY = 'hub_daily_cc';
 const DAILY_CC_MODES = ['en', 'pt', 'off'];
-const DAILY_WORD_VIDEOS = [
-  { id: "2011-10-0061-seek-ye-the-kingdom-of-god", quote: "Seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.", reference: "Matthew 6:33", title: "Seek Ye the Kingdom of God", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0061-seek-ye-the-kingdom-of-god-720p-eng.mp4" },
-  { id: "2011-10-0032-sermon-on-the-mount-the-beatitudes", quote: "Blessed are the poor in spirit: for theirs is the kingdom of heaven.", reference: "Matthew 5:3", title: "Sermon on the Mount: The Beatitudes", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0032-sermon-on-the-mount-the-beatitudes-720p-eng.mp4" },
-  { id: "2011-10-0034-sermon-on-the-mount-the-lords-prayer", quote: "After this manner therefore pray ye: Our Father which art in heaven, Hallowed be thy name.", reference: "Matthew 6:9", title: "Sermon on the Mount: The Lord's Prayer", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0034-sermon-on-the-mount-the-lords-prayer-720p-eng.mp4" },
-  { id: "2014-01-0030-calming-the-tempest", quote: "Peace, be still.", reference: "Mark 4:39", title: "Calming the Tempest", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0030-calming-the-tempest-720p-eng.mp4" },
-  { id: "2014-11-0024-wherefore-didst-thou-doubt", quote: "Be of good cheer; it is I; be not afraid.", reference: "Matthew 14:27", title: "Wherefore Didst Thou Doubt?", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0024-wherefore-didst-thou-doubt-720p-eng.mp4" },
-  { id: "2011-10-0010-parable-of-the-good-samaritan", quote: "Go, and do thou likewise.", reference: "Luke 10:37", title: "Parable of the Good Samaritan", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0010-parable-of-the-good-samaritan-720p-eng.mp4" },
-  { id: "2011-10-0059-the-good-shepherd-and-other-sheep-i-have", quote: "I am the good shepherd: the good shepherd giveth his life for the sheep.", reference: "John 10:11", title: "The Good Shepherd and Other Sheep I Have", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0059-the-good-shepherd-and-other-sheep-i-have-720p-eng.mp4" },
-  { id: "2011-10-0011-jesus-teaches-a-samaritan-woman", quote: "Whosoever drinketh of the water that I shall give him shall never thirst; but the water that I shall give him shall be in him a well of water springing up into everlasting life.", reference: "John 4:14", title: "Jesus Teaches a Samaritan Woman", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0011-jesus-teaches-a-samaritan-woman-720p-eng.mp4" },
-  { id: "2011-10-0055-the-prodigal-son", quote: "For this my son was dead, and is alive again; he was lost, and is found.", reference: "Luke 15:24", title: "The Prodigal Son", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0055-the-prodigal-son-720p-eng.mp4" },
-  { id: "2014-11-0026-lazarus-is-raised-from-the-dead", quote: "I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live.", reference: "John 11:25", title: "Lazarus Is Raised from the Dead", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0026-lazarus-is-raised-from-the-dead-720p-eng.mp4" },
-  { id: "2011-10-0064-suffer-the-little-children-to-come-unto-me", quote: "Suffer little children, and forbid them not, to come unto me: for of such is the kingdom of heaven.", reference: "Matthew 19:14", title: "Suffer the Little Children to Come unto Me", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0064-suffer-the-little-children-to-come-unto-me-720p-eng.mp4" },
-  { id: "2011-10-0056-forgive-70-times-7", quote: "I say not unto thee, Until seven times: but, Until seventy times seven.", reference: "Matthew 18:22", title: "Forgive 70 Times 7", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0056-forgive-70-times-7-720p-eng.mp4" },
-  { id: "2011-10-013-the-last-supper", quote: "A new commandment I give unto you, That ye love one another; as I have loved you, that ye also love one another.", reference: "John 13:34", title: "The Last Supper", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-013-the-last-supper-720p-eng.mp4" },
-  { id: "2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy", quote: "Son, thy sins be forgiven thee.", reference: "Mark 2:5", title: "Jesus Forgives Sins and Heals a Man Stricken with Palsy", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy-720p-eng.mp4" },
-  { id: "2014-01-0010-the-risen-lord-appears-to-the-apostles", quote: "Peace be unto you.", reference: "Luke 24:36", title: "The Risen Lord Appears to the Apostles", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0010-the-risen-lord-appears-to-the-apostles-720p-eng.mp4" },
-];
+const DAILY_WORD_CATALOG_URL = './daily-word-catalog.json';
+const DAILY_WORD_VIDEOS = [];
+let dailyWordCatalogPromise = null;
+
+function dailyCaptionUrl(entry, lang) {
+  if (!entry) return '';
+  if (lang === 'pt') return entry.ptVtt || `./assets/captions/${entry.id}.pt.vtt`;
+  return entry.enVtt || `./assets/captions/${entry.id}.en.vtt`;
+}
+
+function normalizeDailyWordEntry(raw) {
+  const id = raw && (raw.id || raw.slug);
+  if (!raw || !id) return null;
+  return {
+    id,
+    title: raw.title || '',
+    quote: raw.quote || '',
+    reference: raw.reference || '',
+    url: raw.url || raw.videoUrl || '',
+    enVtt: raw.enVtt || `./assets/captions/${id}.en.vtt`,
+    ptVtt: raw.ptVtt || `./assets/captions/${id}.pt.vtt`
+  };
+}
+
+async function loadDailyWordCatalog() {
+  if (DAILY_WORD_VIDEOS.length) return DAILY_WORD_VIDEOS;
+  if (dailyWordCatalogPromise) return dailyWordCatalogPromise;
+  dailyWordCatalogPromise = (async () => {
+    const res = await fetch(DAILY_WORD_CATALOG_URL);
+    if (!res || !res.ok) throw new Error('Daily Word catalog failed to load');
+    const data = await res.json();
+    const list = Array.isArray(data) ? data : ((data && data.videos) || []);
+    const next = list.map(normalizeDailyWordEntry).filter(Boolean);
+    DAILY_WORD_VIDEOS.length = 0;
+    next.forEach((entry) => DAILY_WORD_VIDEOS.push(entry));
+    return DAILY_WORD_VIDEOS;
+  })();
+  try {
+    return await dailyWordCatalogPromise;
+  } catch (err) {
+    dailyWordCatalogPromise = null;
+    throw err;
+  }
+}
+
+async function prefetchDailyCaptions(entry) {
+  const target = entry || getDailyWordEntry();
+  if (!target || !target.id) return;
+  const urls = [dailyCaptionUrl(target, 'en'), dailyCaptionUrl(target, 'pt')].filter(Boolean);
+  try {
+    const cache = (window.caches && typeof caches.open === 'function')
+      ? await caches.open(STATIC_CACHE_NAME)
+      : null;
+    await Promise.all(urls.map(async (url) => {
+      const res = await fetch(url);
+      if (res && res.ok && cache) {
+        try { await cache.put(url, res.clone()); } catch (err) { /* ignore */ }
+      }
+    }));
+  } catch (err) {
+    // Captions can still load from the network when the player opens.
+  }
+}
 
 // --- CONFIGURATION ---
 // Curated Art Mode photo themes. Every URL was verified HTTP 200 (image/jpeg).
@@ -285,6 +331,7 @@ const MEAL_TIME_DEFAULTS = { breakfast: '08:00', lunch: '12:30', snack: '16:00',
 const MEAL_TIMES_KEY = 'famhub_meal_times';
 const CHEF_ANNOUNCE_KEY = 'famhub_chef_announce';
 const CHEF_ANNOUNCED_KEY = 'famhub_chef_announced';
+const MEAL_ANNOUNCE_SLOTS_KEY = 'famhub_meal_announce_slots';
 const SHEET_MENU_ID = '1_BkWdAxuXqGmGT1pQ8jjk7AvqBVFkKO2YF_LS2jxAUM';
 const SHEET_MENU_TABS = ['Form Responses 1', 'Menu'];
 const SHEET_POLL_MS = 3 * 60 * 1000;
@@ -4676,6 +4723,12 @@ function attachTestHook() {
     setMealTimes,
     isChefAnnounceEnabled,
     setChefAnnounceEnabled,
+    isMealAnnounceEnabled,
+    setMealAnnounceEnabled,
+    getMealAnnounceSlots,
+    todayYmd,
+    loadDailyWordCatalog,
+    prefetchDailyCaptions,
     readChefAnnounced,
     writeChefAnnounced,
     parseGvizResponse,
@@ -4779,6 +4832,7 @@ function attachTestHook() {
       meals: getTodaysMeals(),
       mealTimes: getMealTimes(),
       chefAnnounceEnabled: isChefAnnounceEnabled(),
+      mealAnnounceSlots: getMealAnnounceSlots(),
       lastChefClip,
       highlightedMeal,
       menuLanguage: detectMenuLanguage(getTodaysMenuItems().join(' ')),
@@ -4899,6 +4953,7 @@ async function syncDailyVideoCache() {
   await purgeLegacyDailyVideoCaches();
   const entry = getDailyWordEntry();
   if (!entry || !entry.url) return null;
+  prefetchDailyCaptions(entry);
   try {
     const cache = await caches.open(DAILY_VIDEO_CACHE);
     const keys = await cache.keys();
@@ -5020,7 +5075,7 @@ function attachDailyCaptionTracks(video, entry) {
     track.kind = 'subtitles';
     track.srclang = srclang;
     track.label = label;
-    track.src = `./assets/captions/${entry.id}.${file}.vtt`;
+    track.src = dailyCaptionUrl(entry, file);
     return track;
   };
   video.appendChild(makeTrack('en', 'English', 'en'));
@@ -5085,7 +5140,8 @@ function closeDailyWordVideo() {
   document.body.classList.remove('daily-video-open');
 }
 
-function initDailyWord() {
+async function initDailyWord() {
+  try { await loadDailyWordCatalog(); } catch (err) { /* keep the dashboard running */ }
   renderDailyWord();
   syncDailyVideoCache();
   const card = document.getElementById('daily-word-card');
@@ -5356,6 +5412,29 @@ function setChefAnnounceEnabled(on) {
   return isChefAnnounceEnabled();
 }
 
+function getMealAnnounceSlots() {
+  const stored = readJsonKey(MEAL_ANNOUNCE_SLOTS_KEY, null) || {};
+  const slots = {};
+  MEAL_SLOTS.forEach((slot) => {
+    slots[slot] = stored[slot] !== false;
+  });
+  return slots;
+}
+
+function isMealAnnounceEnabled(slot) {
+  if (!MEAL_SLOTS.includes(slot)) return false;
+  return getMealAnnounceSlots()[slot] !== false;
+}
+
+function setMealAnnounceEnabled(slot, on) {
+  if (!MEAL_SLOTS.includes(slot)) return getMealAnnounceSlots();
+  const next = getMealAnnounceSlots();
+  next[slot] = on !== false;
+  try { localStorage.setItem(MEAL_ANNOUNCE_SLOTS_KEY, JSON.stringify(next)); } catch (err) { /* ignore */ }
+  renderMealSettings();
+  return next;
+}
+
 function parseTimeInput(value, fallback) {
   const m = String(value || '').trim().match(/^(\d{1,2}):(\d{2})$/);
   if (!m) return fallback;
@@ -5420,6 +5499,7 @@ function writeChefAnnounced(state) {
 function mealAnnouncementDue(slot, now, announced) {
   if (!MEAL_SLOTS.includes(slot)) return false;
   if (announced && announced[slot]) return false;
+  if (!isMealAnnounceEnabled(slot)) return false;
   if (!mealHasDishes(slot, todayYmd(now))) return false;
   const mealMin = minutesFromHhmm(getMealTimes()[slot]);
   const t10 = mealMin - 10;
@@ -5448,9 +5528,14 @@ function renderMealSettings() {
   const toggle = document.getElementById('chef-announce-toggle');
   if (toggle) toggle.checked = isChefAnnounceEnabled();
   const times = getMealTimes();
+  const slots = getMealAnnounceSlots();
   MEAL_SLOTS.forEach((slot) => {
     const input = document.getElementById(`meal-time-${slot}`);
     if (input) input.value = times[slot];
+    const enable = document.getElementById(`meal-announce-${slot}`);
+    if (enable) enable.checked = slots[slot] !== false;
+    const row = document.querySelector(`.settings-meal-row[data-meal-slot="${slot}"]`);
+    if (row) row.classList.toggle('is-disabled', slots[slot] === false);
   });
 }
 
@@ -5638,10 +5723,17 @@ function initSettings() {
   }
   MEAL_SLOTS.forEach((slot) => {
     const input = document.getElementById(`meal-time-${slot}`);
-    if (!input) return;
-    input.addEventListener('change', () => {
-      setMealTimes({ [slot]: input.value });
-    });
+    if (input) {
+      input.addEventListener('change', () => {
+        setMealTimes({ [slot]: input.value });
+      });
+    }
+    const enable = document.getElementById(`meal-announce-${slot}`);
+    if (enable) {
+      enable.addEventListener('change', () => {
+        setMealAnnounceEnabled(slot, enable.checked);
+      });
+    }
   });
   document.querySelectorAll('[data-chef-clip]').forEach((btn) => {
     btn.addEventListener('click', (e) => {

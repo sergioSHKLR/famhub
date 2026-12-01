@@ -1,0 +1,574 @@
+{
+  "title": "Famhub Daily Word",
+  "anchor": "2026-12-01",
+  "count": 63,
+  "videos": [
+    {
+      "id": "2011-10-0061-seek-ye-the-kingdom-of-god",
+      "title": "Seek Ye the Kingdom of God",
+      "quote": "Seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.",
+      "reference": "Matthew 6:33",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0061-seek-ye-the-kingdom-of-god-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0061-seek-ye-the-kingdom-of-god.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0061-seek-ye-the-kingdom-of-god.pt.vtt"
+    },
+    {
+      "id": "2011-10-0039-jesus-cleanses-the-temple",
+      "title": "Jesus Cleanses the Temple",
+      "quote": "Take these things hence; make not my Father's house an house of merchandise.",
+      "reference": "John 2:16",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0039-jesus-cleanses-the-temple-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0039-jesus-cleanses-the-temple.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0039-jesus-cleanses-the-temple.pt.vtt"
+    },
+    {
+      "id": "2011-10-0028-jesus-teaches-of-being-born-again",
+      "title": "Jesus Teaches of Being Born Again",
+      "quote": "Verily, verily, I say unto thee, Except a man be born again, he cannot see the kingdom of God.",
+      "reference": "John 3:3",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0028-jesus-teaches-of-being-born-again-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0028-jesus-teaches-of-being-born-again.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0028-jesus-teaches-of-being-born-again.pt.vtt"
+    },
+    {
+      "id": "2011-10-0042-for-god-so-loved-the-world",
+      "title": "For God So Loved the World",
+      "quote": "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.",
+      "reference": "John 3:16",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0042-for-god-so-loved-the-world-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0042-for-god-so-loved-the-world.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0042-for-god-so-loved-the-world.pt.vtt"
+    },
+    {
+      "id": "2011-10-0011-jesus-teaches-a-samaritan-woman",
+      "title": "Jesus Teaches a Samaritan Woman",
+      "quote": "Whosoever drinketh of the water that I shall give him shall never thirst; but the water that I shall give him shall be in him a well of water springing up into everlasting life.",
+      "reference": "John 4:14",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0011-jesus-teaches-a-samaritan-woman-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0011-jesus-teaches-a-samaritan-woman.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0011-jesus-teaches-a-samaritan-woman.pt.vtt"
+    },
+    {
+      "id": "2011-10-0029-jesus-declares-he-is-the-messiah",
+      "title": "Jesus Declares He Is the Messiah",
+      "quote": "This day is this scripture fulfilled in your ears.",
+      "reference": "Luke 4:21",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0029-jesus-declares-he-is-the-messiah-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0029-jesus-declares-he-is-the-messiah.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0029-jesus-declares-he-is-the-messiah.pt.vtt"
+    },
+    {
+      "id": "2011-10-0022-jesus-heals-a-possessed-man",
+      "title": "Jesus Heals a Possessed Man",
+      "quote": "Hold thy peace, and come out of him.",
+      "reference": "Luke 4:35",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0022-jesus-heals-a-possessed-man-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0022-jesus-heals-a-possessed-man.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0022-jesus-heals-a-possessed-man.pt.vtt"
+    },
+    {
+      "id": "2011-10-0060-follow-me-and-i-will-make-you-fishers-of-men",
+      "title": "Follow Me, and I Will Make You Fishers of Men",
+      "quote": "Follow me, and I will make you fishers of men.",
+      "reference": "Matthew 4:19",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0060-follow-me-and-i-will-make-you-fishers-of-men-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0060-follow-me-and-i-will-make-you-fishers-of-men.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0060-follow-me-and-i-will-make-you-fishers-of-men.pt.vtt"
+    },
+    {
+      "id": "2011-10-0030-jesus-calls-twelve-apostles-to-preach-and-bless-others",
+      "title": "Jesus Calls Twelve Apostles to Preach and Bless Others",
+      "quote": "Heal the sick, cleanse the lepers, raise the dead, cast out devils: freely ye have received, freely give.",
+      "reference": "Matthew 10:8",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0030-jesus-calls-twelve-apostles-to-preach-and-bless-others-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0030-jesus-calls-twelve-apostles-to-preach-and-bless-others.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0030-jesus-calls-twelve-apostles-to-preach-and-bless-others.pt.vtt"
+    },
+    {
+      "id": "2011-10-0032-sermon-on-the-mount-the-beatitudes",
+      "title": "Sermon on the Mount: The Beatitudes",
+      "quote": "Blessed are the poor in spirit: for theirs is the kingdom of heaven.",
+      "reference": "Matthew 5:3",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0032-sermon-on-the-mount-the-beatitudes-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0032-sermon-on-the-mount-the-beatitudes.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0032-sermon-on-the-mount-the-beatitudes.pt.vtt"
+    },
+    {
+      "id": "2011-10-0033-sermon-on-the-mount-the-higher-law",
+      "title": "Sermon on the Mount: The Higher Law",
+      "quote": "Be ye therefore perfect, even as your Father which is in heaven is perfect.",
+      "reference": "Matthew 5:48",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0033-sermon-on-the-mount-the-higher-law-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0033-sermon-on-the-mount-the-higher-law.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0033-sermon-on-the-mount-the-higher-law.pt.vtt"
+    },
+    {
+      "id": "2011-10-0034-sermon-on-the-mount-the-lords-prayer",
+      "title": "Sermon on the Mount: The Lord's Prayer",
+      "quote": "After this manner therefore pray ye: Our Father which art in heaven, Hallowed be thy name.",
+      "reference": "Matthew 6:9",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0034-sermon-on-the-mount-the-lords-prayer-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0034-sermon-on-the-mount-the-lords-prayer.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0034-sermon-on-the-mount-the-lords-prayer.pt.vtt"
+    },
+    {
+      "id": "2011-10-0035-sermon-on-the-mount-treasures-in-heaven",
+      "title": "Sermon on the Mount: Treasures in Heaven",
+      "quote": "Lay up for yourselves treasures in heaven, where neither moth nor rust doth corrupt, and where thieves do not break through nor steal.",
+      "reference": "Matthew 6:20",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0035-sermon-on-the-mount-treasures-in-heaven-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0035-sermon-on-the-mount-treasures-in-heaven.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0035-sermon-on-the-mount-treasures-in-heaven.pt.vtt"
+    },
+    {
+      "id": "2014-10-0021-widow-of-nain",
+      "title": "Widow of Nain",
+      "quote": "Young man, I say unto thee, Arise.",
+      "reference": "Luke 7:14",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-10-0021-widow-of-nain-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-10-0021-widow-of-nain.en.vtt",
+      "ptVtt": "./assets/captions/2014-10-0021-widow-of-nain.pt.vtt"
+    },
+    {
+      "id": "2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy",
+      "title": "Jesus Forgives Sins and Heals a Man Stricken with Palsy",
+      "quote": "Son, thy sins be forgiven thee.",
+      "reference": "Mark 2:5",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy.pt.vtt"
+    },
+    {
+      "id": "2014-01-0030-calming-the-tempest",
+      "title": "Calming the Tempest",
+      "quote": "Peace, be still.",
+      "reference": "Mark 4:39",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0030-calming-the-tempest-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-01-0030-calming-the-tempest.en.vtt",
+      "ptVtt": "./assets/captions/2014-01-0030-calming-the-tempest.pt.vtt"
+    },
+    {
+      "id": "2011-10-0037-jesus-raises-the-daughter-of-jairus",
+      "title": "Jesus Raises the Daughter of Jairus",
+      "quote": "Damsel, I say unto thee, arise.",
+      "reference": "Mark 5:41",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0037-jesus-raises-the-daughter-of-jairus-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0037-jesus-raises-the-daughter-of-jairus.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0037-jesus-raises-the-daughter-of-jairus.pt.vtt"
+    },
+    {
+      "id": "2011-10-0031-jesus-heals-a-woman-of-faith",
+      "title": "Jesus Heals a Woman of Faith",
+      "quote": "Daughter, thy faith hath made thee whole; go in peace, and be whole of thy plague.",
+      "reference": "Mark 5:34",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0031-jesus-heals-a-woman-of-faith-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0031-jesus-heals-a-woman-of-faith.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0031-jesus-heals-a-woman-of-faith.pt.vtt"
+    },
+    {
+      "id": "2014-03-0006-a-house-divided",
+      "title": "A House Divided",
+      "quote": "Every kingdom divided against itself is brought to desolation; and a house divided against a house falleth.",
+      "reference": "Luke 11:17",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-03-0006-a-house-divided-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-03-0006-a-house-divided.en.vtt",
+      "ptVtt": "./assets/captions/2014-03-0006-a-house-divided.pt.vtt"
+    },
+    {
+      "id": "2011-10-0058-jesus-acclaims-john-the-baptist-come-unto-me",
+      "title": "Jesus Acclaims John the Baptist / Come unto Me",
+      "quote": "Come unto me, all ye that labour and are heavy laden, and I will give you rest.",
+      "reference": "Matthew 11:28",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0058-jesus-acclaims-john-the-baptist-come-unto-me-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0058-jesus-acclaims-john-the-baptist-come-unto-me.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0058-jesus-acclaims-john-the-baptist-come-unto-me.pt.vtt"
+    },
+    {
+      "id": "2011-10-0062-jesus-heals-a-lame-man-on-the-sabbath",
+      "title": "Jesus Heals a Lame Man on the Sabbath",
+      "quote": "Rise, take up thy bed, and walk.",
+      "reference": "John 5:8",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0062-jesus-heals-a-lame-man-on-the-sabbath-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0062-jesus-heals-a-lame-man-on-the-sabbath.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0062-jesus-heals-a-lame-man-on-the-sabbath.pt.vtt"
+    },
+    {
+      "id": "2014-11-0027-jesus-declares-the-parables-of-the-wheat-and-tares-mustard-seed-and-leaven",
+      "title": "Jesus Declares the Parables of the Wheat and Tares, Mustard Seed, and Leaven",
+      "quote": "The kingdom of heaven is like to a grain of mustard seed, which a man took, and sowed in his field: which indeed is the least of all seeds: but when it is grown, it is the greatest among herbs.",
+      "reference": "Matthew 13:31-32",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0027-jesus-declares-the-parables-of-the-wheat-and-tares-mustard-seed-and-leaven-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-11-0027-jesus-declares-the-parables-of-the-wheat-and-tares-mustard-seed-and-leaven.en.vtt",
+      "ptVtt": "./assets/captions/2014-11-0027-jesus-declares-the-parables-of-the-wheat-and-tares-mustard-seed-and-leaven.pt.vtt"
+    },
+    {
+      "id": "2014-01-0029-parable-of-the-sower",
+      "title": "Parable of the Sower",
+      "quote": "Who hath ears to hear, let him hear.",
+      "reference": "Matthew 13:9",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0029-parable-of-the-sower-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-01-0029-parable-of-the-sower.en.vtt",
+      "ptVtt": "./assets/captions/2014-01-0029-parable-of-the-sower.pt.vtt"
+    },
+    {
+      "id": "2011-10-0053-jesus-declares-the-parable-of-the-wheat-and-the-tares",
+      "title": "Jesus Declares the Parable of the Wheat and the Tares",
+      "quote": "The good seed are the children of the kingdom; but the tares are the children of the wicked one.",
+      "reference": "Matthew 13:38",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0053-jesus-declares-the-parable-of-the-wheat-and-the-tares-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0053-jesus-declares-the-parable-of-the-wheat-and-the-tares.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0053-jesus-declares-the-parable-of-the-wheat-and-the-tares.pt.vtt"
+    },
+    {
+      "id": "2011-10-0054-the-kingdom-of-heaven",
+      "title": "The Kingdom of Heaven",
+      "quote": "The kingdom of heaven is like unto treasure hid in a field; the which when a man hath found, he hideth, and for joy thereof goeth and selleth all that he hath, and buyeth that field.",
+      "reference": "Matthew 13:44",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0054-the-kingdom-of-heaven-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0054-the-kingdom-of-heaven.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0054-the-kingdom-of-heaven.pt.vtt"
+    },
+    {
+      "id": "2014-11-0024-wherefore-didst-thou-doubt",
+      "title": "Wherefore Didst Thou Doubt?",
+      "quote": "Be of good cheer; it is I; be not afraid.",
+      "reference": "Matthew 14:27",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0024-wherefore-didst-thou-doubt-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-11-0024-wherefore-didst-thou-doubt.en.vtt",
+      "ptVtt": "./assets/captions/2014-11-0024-wherefore-didst-thou-doubt.pt.vtt"
+    },
+    {
+      "id": "2014-11-0023-the-feeding-of-the-5000",
+      "title": "The Feeding of the 5,000",
+      "quote": "Give ye them to eat.",
+      "reference": "Mark 6:37",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0023-the-feeding-of-the-5000-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-11-0023-the-feeding-of-the-5000.en.vtt",
+      "ptVtt": "./assets/captions/2014-11-0023-the-feeding-of-the-5000.pt.vtt"
+    },
+    {
+      "id": "2011-10-0051-i-am-the-bread-of-life",
+      "title": "I am the Bread of Life",
+      "quote": "I am the bread of life: he that cometh to me shall never hunger; and he that believeth on me shall never thirst.",
+      "reference": "John 6:35",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0051-i-am-the-bread-of-life-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0051-i-am-the-bread-of-life.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0051-i-am-the-bread-of-life.pt.vtt"
+    },
+    {
+      "id": "2011-10-0049-thou-art-the-christ",
+      "title": "Thou Art the Christ",
+      "quote": "Blessed art thou, Simon Bar-jona: for flesh and blood hath not revealed it unto thee, but my Father which is in heaven.",
+      "reference": "Matthew 16:17",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0049-thou-art-the-christ-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0049-thou-art-the-christ.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0049-thou-art-the-christ.pt.vtt"
+    },
+    {
+      "id": "2011-10-0050-whosoever-will-lose-his-life-for-my-sake-shall-find-it",
+      "title": "Whosoever Will Lose His Life for My Sake Shall Find It",
+      "quote": "For whosoever will save his life shall lose it: and whosoever will lose his life for my sake shall find it.",
+      "reference": "Matthew 16:25",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0050-whosoever-will-lose-his-life-for-my-sake-shall-find-it-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0050-whosoever-will-lose-his-life-for-my-sake-shall-find-it.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0050-whosoever-will-lose-his-life-for-my-sake-shall-find-it.pt.vtt"
+    },
+    {
+      "id": "2011-10-0065-jesus-teaches-that-we-must-become-as-little-children",
+      "title": "Jesus Teaches that We Must Become as Little Children",
+      "quote": "Except ye be converted, and become as little children, ye shall not enter into the kingdom of heaven.",
+      "reference": "Matthew 18:3",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0065-jesus-teaches-that-we-must-become-as-little-children-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0065-jesus-teaches-that-we-must-become-as-little-children.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0065-jesus-teaches-that-we-must-become-as-little-children.pt.vtt"
+    },
+    {
+      "id": "2011-10-0064-suffer-the-little-children-to-come-unto-me",
+      "title": "Suffer the Little Children to Come unto Me",
+      "quote": "Suffer little children, and forbid them not, to come unto me: for of such is the kingdom of heaven.",
+      "reference": "Matthew 19:14",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0064-suffer-the-little-children-to-come-unto-me-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0064-suffer-the-little-children-to-come-unto-me.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0064-suffer-the-little-children-to-come-unto-me.pt.vtt"
+    },
+    {
+      "id": "2011-10-0063-jesus-declares-the-parable-of-the-lost-sheep",
+      "title": "Jesus Declares the Parable of the Lost Sheep",
+      "quote": "Joy shall be in heaven over one sinner that repenteth, more than over ninety and nine just persons, which need no repentance.",
+      "reference": "Luke 15:7",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0063-jesus-declares-the-parable-of-the-lost-sheep-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0063-jesus-declares-the-parable-of-the-lost-sheep.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0063-jesus-declares-the-parable-of-the-lost-sheep.pt.vtt"
+    },
+    {
+      "id": "2011-10-0055-the-prodigal-son",
+      "title": "The Prodigal Son",
+      "quote": "For this my son was dead, and is alive again; he was lost, and is found.",
+      "reference": "Luke 15:24",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0055-the-prodigal-son-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0055-the-prodigal-son.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0055-the-prodigal-son.pt.vtt"
+    },
+    {
+      "id": "2011-10-0056-forgive-70-times-7",
+      "title": "Forgive 70 Times 7",
+      "quote": "I say not unto thee, Until seven times: but, Until seventy times seven.",
+      "reference": "Matthew 18:22",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0056-forgive-70-times-7-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0056-forgive-70-times-7.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0056-forgive-70-times-7.pt.vtt"
+    },
+    {
+      "id": "2011-10-0010-parable-of-the-good-samaritan",
+      "title": "Parable of the Good Samaritan",
+      "quote": "Go, and do thou likewise.",
+      "reference": "Luke 10:37",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0010-parable-of-the-good-samaritan-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0010-parable-of-the-good-samaritan.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0010-parable-of-the-good-samaritan.pt.vtt"
+    },
+    {
+      "id": "2014-01-0005-christ-and-the-rich-young-ruler",
+      "title": "Christ and the Rich Young Ruler",
+      "quote": "With men this is impossible; but with God all things are possible.",
+      "reference": "Matthew 19:26",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0005-christ-and-the-rich-young-ruler-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-01-0005-christ-and-the-rich-young-ruler.en.vtt",
+      "ptVtt": "./assets/captions/2014-01-0005-christ-and-the-rich-young-ruler.pt.vtt"
+    },
+    {
+      "id": "2011-10-0036-go-and-sin-no-more",
+      "title": "Go and Sin No More",
+      "quote": "Neither do I condemn thee: go, and sin no more.",
+      "reference": "John 8:11",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0036-go-and-sin-no-more-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0036-go-and-sin-no-more.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0036-go-and-sin-no-more.pt.vtt"
+    },
+    {
+      "id": "2011-10-0041-jesus-declares-i-am-the-light-of-the-world-the-truth-shall-make-you-free",
+      "title": "Jesus Declares: I Am the Light of the World; the Truth Shall Make You Free",
+      "quote": "I am the light of the world: he that followeth me shall not walk in darkness, but shall have the light of life.",
+      "reference": "John 8:12",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0041-jesus-declares-i-am-the-light-of-the-world-the-truth-shall-make-you-free-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0041-jesus-declares-i-am-the-light-of-the-world-the-truth-shall-make-you-free.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0041-jesus-declares-i-am-the-light-of-the-world-the-truth-shall-make-you-free.pt.vtt"
+    },
+    {
+      "id": "2011-10-0066-jesus-heals-a-man-born-blind",
+      "title": "Jesus Heals a Man Born Blind",
+      "quote": "As long as I am in the world, I am the light of the world.",
+      "reference": "John 9:5",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0066-jesus-heals-a-man-born-blind-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0066-jesus-heals-a-man-born-blind.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0066-jesus-heals-a-man-born-blind.pt.vtt"
+    },
+    {
+      "id": "2011-10-0059-the-good-shepherd-and-other-sheep-i-have",
+      "title": "The Good Shepherd and Other Sheep I Have",
+      "quote": "I am the good shepherd: the good shepherd giveth his life for the sheep.",
+      "reference": "John 10:11",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0059-the-good-shepherd-and-other-sheep-i-have-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0059-the-good-shepherd-and-other-sheep-i-have.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0059-the-good-shepherd-and-other-sheep-i-have.pt.vtt"
+    },
+    {
+      "id": "2014-01-0028-laborers-in-the-vineyard",
+      "title": "Laborers in the Vineyard",
+      "quote": "So the last shall be first, and the first last: for many be called, but few chosen.",
+      "reference": "Matthew 20:16",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0028-laborers-in-the-vineyard-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-01-0028-laborers-in-the-vineyard.en.vtt",
+      "ptVtt": "./assets/captions/2014-01-0028-laborers-in-the-vineyard.pt.vtt"
+    },
+    {
+      "id": "2014-11-0026-lazarus-is-raised-from-the-dead",
+      "title": "Lazarus Is Raised from the Dead",
+      "quote": "I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live.",
+      "reference": "John 11:25",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0026-lazarus-is-raised-from-the-dead-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-11-0026-lazarus-is-raised-from-the-dead.en.vtt",
+      "ptVtt": "./assets/captions/2014-11-0026-lazarus-is-raised-from-the-dead.pt.vtt"
+    },
+    {
+      "id": "2011-10-0017-the-lords-triumphal-entry-into-jerusalem",
+      "title": "The Lord's Triumphal Entry into Jerusalem",
+      "quote": "The Lord hath need of them.",
+      "reference": "Matthew 21:3",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0017-the-lords-triumphal-entry-into-jerusalem-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0017-the-lords-triumphal-entry-into-jerusalem.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0017-the-lords-triumphal-entry-into-jerusalem.pt.vtt"
+    },
+    {
+      "id": "2014-01-0022-christs-authority-is-questioned",
+      "title": "Christ's Authority is Questioned",
+      "quote": "Verily I say unto you, That the publicans and the harlots go into the kingdom of God before you.",
+      "reference": "Matthew 21:31",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0022-christs-authority-is-questioned-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-01-0022-christs-authority-is-questioned.en.vtt",
+      "ptVtt": "./assets/captions/2014-01-0022-christs-authority-is-questioned.pt.vtt"
+    },
+    {
+      "id": "2011-10-0048-render-unto-caesar-and-unto-god",
+      "title": "Render unto Caesar and unto God",
+      "quote": "Render to Caesar the things that are Caesar's, and to God the things that are God's.",
+      "reference": "Mark 12:17",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0048-render-unto-caesar-and-unto-god-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0048-render-unto-caesar-and-unto-god.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0048-render-unto-caesar-and-unto-god.pt.vtt"
+    },
+    {
+      "id": "2011-10-0052-the-greatest-commandment",
+      "title": "The Greatest Commandment",
+      "quote": "Thou shalt love the Lord thy God with all thy heart, and with all thy soul, and with all thy mind, and with all thy strength: this is the first commandment.",
+      "reference": "Mark 12:30",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0052-the-greatest-commandment-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0052-the-greatest-commandment.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0052-the-greatest-commandment.pt.vtt"
+    },
+    {
+      "id": "2011-10-0009-jesus-teaches-about-the-widows-mites",
+      "title": "Jesus Teaches about the Widow's Mites",
+      "quote": "Of a truth I say unto you, that this poor widow hath cast in more than they all: for she of her penury hath cast in all the living that she had.",
+      "reference": "Luke 21:3-4",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0009-jesus-teaches-about-the-widows-mites-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0009-jesus-teaches-about-the-widows-mites.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0009-jesus-teaches-about-the-widows-mites.pt.vtt"
+    },
+    {
+      "id": "2014-01-0002-the-ten-virgins",
+      "title": "The Ten Virgins",
+      "quote": "Watch therefore, for ye know neither the day nor the hour wherein the Son of man cometh.",
+      "reference": "Matthew 25:13",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0002-the-ten-virgins-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-01-0002-the-ten-virgins.en.vtt",
+      "ptVtt": "./assets/captions/2014-01-0002-the-ten-virgins.pt.vtt"
+    },
+    {
+      "id": "2014-01-0001-the-parable-of-the-talents",
+      "title": "The Parable of the Talents",
+      "quote": "Well done, thou good and faithful servant: thou hast been faithful over a few things, I will make thee ruler over many things: enter thou into the joy of thy lord.",
+      "reference": "Matthew 25:21",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0001-the-parable-of-the-talents-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-01-0001-the-parable-of-the-talents.en.vtt",
+      "ptVtt": "./assets/captions/2014-01-0001-the-parable-of-the-talents.pt.vtt"
+    },
+    {
+      "id": "2011-10-0068-ye-have-done-it-unto-me",
+      "title": "Ye Have Done It unto Me",
+      "quote": "Inasmuch as ye have done it unto one of the least of these my brethren, ye have done it unto me.",
+      "reference": "Matthew 25:40",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0068-ye-have-done-it-unto-me-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0068-ye-have-done-it-unto-me.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0068-ye-have-done-it-unto-me.pt.vtt"
+    },
+    {
+      "id": "2011-10-0013-the-last-supper",
+      "title": "The Last Supper",
+      "quote": "A new commandment I give unto you, That ye love one another; as I have loved you, that ye also love one another.",
+      "reference": "John 13:34",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-013-the-last-supper-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0013-the-last-supper.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0013-the-last-supper.pt.vtt"
+    },
+    {
+      "id": "2011-10-0014-jesus-warns-peter-and-offers-the-intercessory-prayer",
+      "title": "Jesus Warns Peter and Offers the Intercessory Prayer",
+      "quote": "I have prayed for thee, that thy faith fail not: and when thou art converted, strengthen thy brethren.",
+      "reference": "Luke 22:32",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0014-jesus-warns-peter-and-offers-the-intercessory-prayer-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0014-jesus-warns-peter-and-offers-the-intercessory-prayer.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0014-jesus-warns-peter-and-offers-the-intercessory-prayer.pt.vtt"
+    },
+    {
+      "id": "2011-10-0015-the-savior-suffers-in-gethsemane",
+      "title": "The Savior Suffers in Gethsemane",
+      "quote": "O my Father, if it be possible, let this cup pass from me: nevertheless not as I will, but as thou wilt.",
+      "reference": "Matthew 26:39",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0015-the-savior-suffers-in-gethsemane-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0015-the-savior-suffers-in-gethsemane.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0015-the-savior-suffers-in-gethsemane.pt.vtt"
+    },
+    {
+      "id": "2011-10-0016-jesus-is-tried-by-caiaphas-peter-denies-knowing-him",
+      "title": "Jesus Is Tried by Caiaphas, Peter Denies Knowing Him",
+      "quote": "Hereafter shall ye see the Son of man sitting on the right hand of power, and coming in the clouds of heaven.",
+      "reference": "Matthew 26:64",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-016-jesus-is-tried-by-caiaphas-peter-denies-knowing-him-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0016-jesus-is-tried-by-caiaphas-peter-denies-knowing-him.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0016-jesus-is-tried-by-caiaphas-peter-denies-knowing-him.pt.vtt"
+    },
+    {
+      "id": "2011-10-0018-jesus-is-condemned-before-pilate",
+      "title": "Jesus Is Condemned before Pilate",
+      "quote": "My kingdom is not of this world.",
+      "reference": "John 18:36",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0018-jesus-is-condemned-before-pilate-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0018-jesus-is-condemned-before-pilate.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0018-jesus-is-condemned-before-pilate.pt.vtt"
+    },
+    {
+      "id": "2011-10-0019-jesus-is-scourged-and-crucified",
+      "title": "Jesus Is Scourged and Crucified",
+      "quote": "Father, forgive them; for they know not what they do.",
+      "reference": "Luke 23:34",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-019-jesus-is-scourged-and-crucified-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0019-jesus-is-scourged-and-crucified.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0019-jesus-is-scourged-and-crucified.pt.vtt"
+    },
+    {
+      "id": "2011-10-0020-jesus-is-laid-in-a-tomb",
+      "title": "Jesus Is Laid in a Tomb",
+      "quote": "After three days I will rise again.",
+      "reference": "Matthew 27:63",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0020-jesus-is-laid-in-a-tomb-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0020-jesus-is-laid-in-a-tomb.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0020-jesus-is-laid-in-a-tomb.pt.vtt"
+    },
+    {
+      "id": "2011-10-0021-jesus-is-resurrected",
+      "title": "Jesus Is Resurrected",
+      "quote": "I ascend unto my Father, and your Father; and to my God, and your God.",
+      "reference": "John 20:17",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0021-jesus-is-resurrected-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0021-jesus-is-resurrected.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0021-jesus-is-resurrected.pt.vtt"
+    },
+    {
+      "id": "2011-10-0025-he-is-risen",
+      "title": "He is Risen",
+      "quote": "Let not your heart be troubled, neither let it be afraid.",
+      "reference": "John 14:27",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0025-he-is-risen-720p-eng.mp4",
+      "enVtt": "./assets/captions/2011-10-0025-he-is-risen.en.vtt",
+      "ptVtt": "./assets/captions/2011-10-0025-he-is-risen.pt.vtt"
+    },
+    {
+      "id": "2014-01-0009-christ-appears-on-the-road-to-emmaus",
+      "title": "Christ Appears on the Road to Emmaus",
+      "quote": "O fools, and slow of heart to believe all that the prophets have spoken: Ought not Christ to have suffered these things, and to enter into his glory?",
+      "reference": "Luke 24:25-26",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0009-christ-appears-on-the-road-to-emmaus-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-01-0009-christ-appears-on-the-road-to-emmaus.en.vtt",
+      "ptVtt": "./assets/captions/2014-01-0009-christ-appears-on-the-road-to-emmaus.pt.vtt"
+    },
+    {
+      "id": "2014-01-0010-the-risen-lord-appears-to-the-apostles",
+      "title": "The Risen Lord Appears to the Apostles",
+      "quote": "Peace be unto you.",
+      "reference": "Luke 24:36",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0010-the-risen-lord-appears-to-the-apostles-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-01-0010-the-risen-lord-appears-to-the-apostles.en.vtt",
+      "ptVtt": "./assets/captions/2014-01-0010-the-risen-lord-appears-to-the-apostles.pt.vtt"
+    },
+    {
+      "id": "2014-01-0011-blessed-are-they-that-have-not-seen-and-yet-have-believed",
+      "title": "Blessed Are They That Have Not Seen, and Yet Have Believed",
+      "quote": "Thomas, because thou hast seen me, thou hast believed: blessed are they that have not seen, and yet have believed.",
+      "reference": "John 20:29",
+      "url": "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0011-blessed-are-they-that-have-not-seen-and-yet-have-believed-720p-eng.mp4",
+      "enVtt": "./assets/captions/2014-01-0011-blessed-are-they-that-have-not-seen-and-yet-have-believed.en.vtt",
+      "ptVtt": "./assets/captions/2014-01-0011-blessed-are-they-that-have-not-seen-and-yet-have-believed.pt.vtt"
+    }
+  ]
+}

@@ -2741,13 +2741,33 @@ body.menu-view-active .rain-heads-up {
   width: 100%;
 }
 
-.settings-meal-times label {
+.settings-meal-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
+}
+
+.settings-meal-row.is-disabled {
+  opacity: 0.45;
+}
+
+.settings-meal-enable {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
   font-size: 0.8rem;
   color: var(--text-muted);
+  cursor: pointer;
+}
+
+.settings-meal-enable input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  accent-color: #e8c36a;
 }
 
 .settings-meal-times input[type="time"] {
