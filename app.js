@@ -22,13 +22,8 @@ const ICS_FEED_URL = "";
 // --- STATE ---
 let photoIdx = 0;
 let quoteIdx = new Date().getDate() % QUOTES.length;
-let tasks = JSON.parse(localStorage.getItem('hub_tasks')) || [
-  { id: 1, text: 'Check tire pressure & fluids', done: false },
-  { id: 2, text: 'Pick up hardware supplies', done: false }
-];
-let events = JSON.parse(localStorage.getItem('hub_events')) || [
-  { id: 1, date: new Date().toISOString().split('T')[0], time: '18:00', title: 'Family Dinner' }
-];
+let tasks = JSON.parse(localStorage.getItem('hub_tasks')) || [];
+let events = JSON.parse(localStorage.getItem('hub_events')) || [];
 
 // --- CLOCK ---
 function updateClock() {
@@ -113,6 +108,25 @@ function renderTasks() {
   });
 }
 
+// --- REMOTE DATA (high-level only) ---
+async function loadRemoteData() {
+  try {
+    const res = await fetch('data.json?t=' + Date.now());
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data.events)) {
+      events = data.events;
+      saveEvents();
+    }
+    if (Array.isArray(data.tasks)) {
+      tasks = data.tasks;
+      saveTasks();
+    }
+  } catch (err) {
+    // Silent fallback to localStorage
+  }
+}
+
 // --- EVENT LISTENERS & INIT ---
 document.getElementById('btn-next-photo').onclick = () => setPhoto(photoIdx + 1);
 document.getElementById('btn-next-quote').onclick = () => setQuote(quoteIdx + 1);
@@ -159,6 +173,8 @@ setInterval(() => setPhoto(photoIdx + 1), 60000); // Rotate photo every 60s
 setQuote(quoteIdx);
 renderEvents();
 renderTasks();
+loadRemoteData();
+setInterval(loadRemoteData, 2 * 60 * 60 * 1000); // Refresh every 2 hours
 
 // Register Service Worker for Offline PWA Support
 if ('serviceWorker' in navigator) {
