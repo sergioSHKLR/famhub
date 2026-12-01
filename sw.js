@@ -1,4 +1,5 @@
-const CACHE_NAME = 'family-hub-v13';
+const CACHE_NAME = 'family-hub-v14';
+const DAILY_VIDEO_CACHE = 'famhub-daily-video-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -29,7 +30,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key !== CACHE_NAME && key !== DAILY_VIDEO_CACHE).map((key) => caches.delete(key)))
     ).then(() => self.clients.claim()).then(() =>
       self.clients.matchAll({ type: 'window' }).then((clients) =>
         Promise.all(clients.map((client) => client.navigate(client.url)))

@@ -1,3 +1,23 @@
+const DAILY_WORD_ANCHOR = '2026-12-01';
+const DAILY_VIDEO_CACHE = 'famhub-daily-video-v1';
+const DAILY_WORD_VIDEOS = [
+  { id: "2011-10-0061-seek-ye-the-kingdom-of-god", quote: "Seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.", reference: "Matthew 6:33", title: "Seek Ye the Kingdom of God", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0061-seek-ye-the-kingdom-of-god-360p-eng.mp4" },
+  { id: "2011-10-0032-sermon-on-the-mount-the-beatitudes", quote: "Blessed are the poor in spirit: for theirs is the kingdom of heaven.", reference: "Matthew 5:3", title: "Sermon on the Mount: The Beatitudes", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0032-sermon-on-the-mount-the-beatitudes-360p-eng.mp4" },
+  { id: "2011-10-0034-sermon-on-the-mount-the-lords-prayer", quote: "After this manner therefore pray ye: Our Father which art in heaven, Hallowed be thy name.", reference: "Matthew 6:9", title: "Sermon on the Mount: The Lord's Prayer", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0034-sermon-on-the-mount-the-lords-prayer-360p-eng.mp4" },
+  { id: "2014-01-0030-calming-the-tempest", quote: "Peace, be still.", reference: "Mark 4:39", title: "Calming the Tempest", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0030-calming-the-tempest-360p-eng.mp4" },
+  { id: "2014-11-0024-wherefore-didst-thou-doubt", quote: "Be of good cheer; it is I; be not afraid.", reference: "Matthew 14:27", title: "Wherefore Didst Thou Doubt?", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0024-wherefore-didst-thou-doubt-360p-eng.mp4" },
+  { id: "2011-10-0010-parable-of-the-good-samaritan", quote: "Go, and do thou likewise.", reference: "Luke 10:37", title: "Parable of the Good Samaritan", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0010-parable-of-the-good-samaritan-360p-eng.mp4" },
+  { id: "2011-10-0059-the-good-shepherd-and-other-sheep-i-have", quote: "I am the good shepherd: the good shepherd giveth his life for the sheep.", reference: "John 10:11", title: "The Good Shepherd and Other Sheep I Have", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0059-the-good-shepherd-and-other-sheep-i-have-360p-eng.mp4" },
+  { id: "2011-10-0011-jesus-teaches-a-samaritan-woman", quote: "Whosoever drinketh of the water that I shall give him shall never thirst; but the water that I shall give him shall be in him a well of water springing up into everlasting life.", reference: "John 4:14", title: "Jesus Teaches a Samaritan Woman", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0011-jesus-teaches-a-samaritan-woman-360p-eng.mp4" },
+  { id: "2011-10-0055-the-prodigal-son", quote: "For this my son was dead, and is alive again; he was lost, and is found.", reference: "Luke 15:24", title: "The Prodigal Son", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0055-the-prodigal-son-360p-eng.mp4" },
+  { id: "2014-11-0026-lazarus-is-raised-from-the-dead", quote: "I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live.", reference: "John 11:25", title: "Lazarus Is Raised from the Dead", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-11-0026-lazarus-is-raised-from-the-dead-360p-eng.mp4" },
+  { id: "2011-10-0064-suffer-the-little-children-to-come-unto-me", quote: "Suffer little children, and forbid them not, to come unto me: for of such is the kingdom of heaven.", reference: "Matthew 19:14", title: "Suffer the Little Children to Come unto Me", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0064-suffer-the-little-children-to-come-unto-me-360p-eng.mp4" },
+  { id: "2011-10-0056-forgive-70-times-7", quote: "I say not unto thee, Until seven times: but, Until seventy times seven.", reference: "Matthew 18:22", title: "Forgive 70 Times 7", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0056-forgive-70-times-7-360p-eng.mp4" },
+  { id: "2011-10-013-the-last-supper", quote: "A new commandment I give unto you, That ye love one another; as I have loved you, that ye also love one another.", reference: "John 13:34", title: "The Last Supper", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-013-the-last-supper-360p-eng.mp4" },
+  { id: "2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy", quote: "Son, thy sins be forgiven thee.", reference: "Mark 2:5", title: "Jesus Forgives Sins and Heals a Man Stricken with Palsy", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy-360p-eng.mp4" },
+  { id: "2014-01-0010-the-risen-lord-appears-to-the-apostles", quote: "Peace be unto you.", reference: "Luke 24:36", title: "The Risen Lord Appears to the Apostles", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos-2014/2014-01-0010-the-risen-lord-appears-to-the-apostles-360p-eng.mp4" },
+];
+
 // --- CONFIGURATION ---
 // Curated Art Mode photo themes. Every URL was verified HTTP 200 (image/jpeg).
 const PHOTO_THEMES = {
@@ -126,6 +146,21 @@ const PHOTO_THEMES = {
       { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/The_Chosen_-_Simon_and_Andrew_on_Galilee.jpg/1920px-The_Chosen_-_Simon_and_Andrew_on_Galilee.jpg', label: 'Simon and Andrew on the Sea of Galilee' },
       { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/The_Chosen_-_Simon_fishes_at_night.jpg/1920px-The_Chosen_-_Simon_fishes_at_night.jpg', label: 'Simon fishing at night' }
     ]
+  },
+  navy: {
+    label: 'Navy',
+    photos: [
+      { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Overhead_view_of_USS_Gerald_R._Ford_(CVN_78)_transiting_the_Atlantic_Ocean,_March_19,_2023.jpg/1920px-Overhead_view_of_USS_Gerald_R._Ford_(CVN_78)_transiting_the_Atlantic_Ocean,_March_19,_2023.jpg", label: "USS Gerald R. Ford (CVN-78) transits the Atlantic" },
+      { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/The_Nimitz_Carrier_Strike_Group_conducts_an_underway._(8698851008).jpg/1920px-The_Nimitz_Carrier_Strike_Group_conducts_an_underway._(8698851008).jpg", label: "The Nimitz Carrier Strike Group underway" },
+      { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/US_Navy_120125-N-NL401-497_The_sun_sets_over_the_foc'sle_of_the_Arleigh_Burke-class_guided-missile_destroyer_USS_James_E._Williams_(DDG_95).jpg/1920px-US_Navy_120125-N-NL401-497_The_sun_sets_over_the_foc'sle_of_the_Arleigh_Burke-class_guided-missile_destroyer_USS_James_E._Williams_(DDG_95).jpg", label: "Sunset over USS James E. Williams (DDG-95)" },
+      { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/F-35C_Lightning_II_carrier_variant_conducts_catapult_launch_141104-N-DC018-049.jpg/1920px-F-35C_Lightning_II_carrier_variant_conducts_catapult_launch_141104-N-DC018-049.jpg", label: "F-35C Lightning II launches from the carrier catapult" },
+      { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Boeing_FA-18E_Super_Hornet_of_VFA-192_launches_from_USS_Carl_Vinson_(CVN-70)_on_17_January_2022_(220117-N-YN807-1332).JPG/1920px-Boeing_FA-18E_Super_Hornet_of_VFA-192_launches_from_USS_Carl_Vinson_(CVN-70)_on_17_January_2022_(220117-N-YN807-1332).JPG", label: "F/A-18E Super Hornet launches from USS Carl Vinson" },
+      { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/US_Navy_090526-N-9928E-157_n_MH-60R_Sea_Hawk_helicopter_from_the_Raptors_of_Helicopter_Maritime_Strike_Squadron_(HSM)_71_circles_the_aircraft_carrier_USS_John_C._Stennis_(CVN_74)_during_flight_operations.jpg/1920px-US_Navy_090526-N-9928E-157_n_MH-60R_Sea_Hawk_helicopter_from_the_Raptors_of_Helicopter_Maritime_Strike_Squadron_(HSM)_71_circles_the_aircraft_carrier_USS_John_C._Stennis_(CVN_74)_during_flight_operations.jpg", label: "MH-60R Seahawk circles USS John C. Stennis" },
+      { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/140322-N-RB579-390_(13448454953).jpg/1920px-140322-N-RB579-390_(13448454953).jpg", label: "USS New Mexico (SSN-779) surfaces through Arctic ice" },
+      { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/USS_Asheville_(SSN-758)_underway.jpg/1920px-USS_Asheville_(SSN-758)_underway.jpg", label: "USS Asheville (SSN-758) cruises on the surface" },
+      { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/US_Navy_120125-N-CG436-071_Landing_Craft_Air-Cushion_(LCAC)_53_lands_on_the_beach_during_an_exercise_off_the_coast_of_Virginia.jpg/1920px-US_Navy_120125-N-CG436-071_Landing_Craft_Air-Cushion_(LCAC)_53_lands_on_the_beach_during_an_exercise_off_the_coast_of_Virginia.jpg", label: "LCAC 53 lands on the beach off Virginia" },
+      { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/US_Navy_091012-N-3165S-114_A_landing_craft,_air_cushion_(LCAC)_from_Assault_Craft_Unit_(ACU)_4_turns_after_exiting_the_well_deck_of_the_multi-purpose_amphibious_assault_ship_USS_Bataan_(LHD_5).jpg/1920px-US_Navy_091012-N-3165S-114_A_landing_craft,_air_cushion_(LCAC)_from_Assault_Craft_Unit_(ACU)_4_turns_after_exiting_the_well_deck_of_the_multi-purpose_amphibious_assault_ship_USS_Bataan_(LHD_5).jpg", label: "LCAC exits the well deck of USS Bataan (LHD-5)" }
+    ]
   }
 };
 
@@ -141,7 +176,8 @@ const THEME_ORDER = [
   ['florida', 'Florida'],
   ['itajai', 'Itajaí'],
   ['nightsky', 'Night Sky'],
-  ['chosen', 'The Chosen']
+  ['chosen', 'The Chosen'],
+  ['navy', 'Navy']
 ];
 
 const QUOTES = [
@@ -399,6 +435,8 @@ function updateClock() {
     renderMenu();
     renderCountdowns();
     renderOverview();
+    renderDailyWord();
+    syncDailyVideoCache();
     if (openFlyout === 'calendar') renderCalendarFlyout();
   }
   updateTimerChrome();
@@ -1707,12 +1745,29 @@ function renderWorldClock() {
     });
     const zone = (zoneFmt.formatToParts(now).find((part) => part.type === 'timeZoneName') || {}).value || '';
     const ymd = dateFmt.format(now);
+    const hourFmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: city.tz,
+      hour: '2-digit',
+      hourCycle: 'h23'
+    });
+    const hour = Number((hourFmt.formatToParts(now).find((part) => part.type === 'hour') || {}).value);
+    const isDay = Number.isFinite(hour) && hour >= 6 && hour < 18;
     const li = document.createElement('li');
     li.className = 'world-clock-row';
     li.dataset.city = city.city;
+    li.dataset.dayNight = isDay ? 'day' : 'night';
+    li.dataset.hour = String(hour);
     const name = document.createElement('div');
     name.className = 'world-clock-city';
-    name.textContent = city.city;
+    const icon = document.createElement('span');
+    icon.className = `world-clock-icon ${isDay ? 'is-day' : 'is-night'}`;
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = isDay
+      ? '<svg viewBox="0 0 24 24" width="18" height="18" focusable="false"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"><line x1="12" y1="2.2" x2="12" y2="5.1"/><line x1="12" y1="18.9" x2="12" y2="21.8"/><line x1="2.2" y1="12" x2="5.1" y2="12"/><line x1="18.9" y1="12" x2="21.8" y2="12"/><line x1="5.05" y1="5.05" x2="7.15" y2="7.15"/><line x1="16.85" y1="16.85" x2="18.95" y2="18.95"/><line x1="5.05" y1="18.95" x2="7.15" y2="16.85"/><line x1="16.85" y1="7.15" x2="18.95" y2="5.05"/></g></svg>'
+      : '<svg viewBox="0 0 24 24" width="18" height="18" focusable="false"><path fill="currentColor" d="M14.3 3.1a8.7 8.7 0 1 0 6.5 14.3 8.3 8.3 0 0 1-8.2-11.6 7 7 0 0 0 1.7-2.7z"/></svg>';
+    const label = document.createElement('span');
+    label.textContent = city.city;
+    name.append(icon, label);
     const time = document.createElement('div');
     time.className = 'world-clock-time';
     time.textContent = timeFmt.format(now);
@@ -3855,7 +3910,7 @@ function displayCareTick() {
 
 function isControlTarget(target) {
   if (!target || !target.closest) return false;
-  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, #btn-radio, #rain-heads-up, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal, #bistro-panel, #menu-chef-stage, #btn-clock, #btn-date, #weather-badge, .hub-flyout, .clock-block'));
+  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, #btn-radio, #rain-heads-up, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal, #bistro-panel, #menu-chef-stage, #btn-clock, #btn-date, #weather-badge, .hub-flyout, .clock-block, #daily-word-card, #daily-video-overlay'));
 }
 
 function onUserActivity(e) {
@@ -4242,6 +4297,12 @@ function attachTestHook() {
     announceMenuSpeech,
     setArtTheme,
     photoList,
+    getDailyWordEntry,
+    dailyWordIndex,
+    openDailyWordVideo,
+    closeDailyWordVideo,
+    renderDailyWord,
+    syncDailyVideoCache,
     addLocalPhotos,
     clearLocalPhotos,
     closeHubMenus,
@@ -4296,6 +4357,9 @@ function attachTestHook() {
       spotlightIdx,
       photoIdx,
       artTheme,
+      dailyWord: getDailyWordEntry(),
+      dailyWordReady,
+      dailyVideoOpen: Boolean(document.getElementById('daily-video-overlay') && !document.getElementById('daily-video-overlay').hidden),
       presenceEnabled,
       presenceStatus,
       slideIdx,
@@ -4356,6 +4420,166 @@ document.getElementById('event-form').onsubmit = (e) => {
   saveEvents();
 };
 
+
+// --- DAILY WORD (Jesus quote + one cached Bible video per day) ---
+let dailyWordReady = false;
+let dailyVideoObjectUrl = null;
+let dailyVideoCacheTask = null;
+
+function dailyWordIndex(ymd) {
+  const date = ymd || todayYmd();
+  const days = Math.round((ymdValue(date) - ymdValue(DAILY_WORD_ANCHOR)) / 86400000);
+  const count = DAILY_WORD_VIDEOS.length || 1;
+  return ((days % count) + count) % count;
+}
+
+function getDailyWordEntry(ymd) {
+  return DAILY_WORD_VIDEOS[dailyWordIndex(ymd)] || DAILY_WORD_VIDEOS[0] || null;
+}
+
+function setDailyWordReady(ready) {
+  dailyWordReady = Boolean(ready);
+  const card = document.getElementById('daily-word-card');
+  const action = document.getElementById('daily-word-action');
+  if (card) card.classList.toggle('is-ready', dailyWordReady);
+  if (action) action.textContent = dailyWordReady ? '▶ Watch · Ready' : '▶ Watch';
+}
+
+function renderDailyWord() {
+  const entry = getDailyWordEntry();
+  const quote = document.getElementById('daily-word-quote');
+  const ref = document.getElementById('daily-word-ref');
+  const card = document.getElementById('daily-word-card');
+  if (!entry) return entry;
+  if (quote) quote.textContent = `“${entry.quote}”`;
+  if (ref) ref.textContent = entry.reference;
+  if (card) {
+    card.dataset.reference = entry.reference;
+    card.dataset.videoId = entry.id || '';
+    card.setAttribute('aria-label', `Daily Word — ${entry.reference}. Watch today's Bible video`);
+  }
+  return entry;
+}
+
+async function syncDailyVideoCache() {
+  if (!window.caches || typeof caches.open !== 'function') {
+    setDailyWordReady(false);
+    return null;
+  }
+  const entry = getDailyWordEntry();
+  if (!entry || !entry.url) return null;
+  try {
+    const cache = await caches.open(DAILY_VIDEO_CACHE);
+    const keys = await cache.keys();
+    await Promise.all(keys.filter((req) => req.url !== entry.url).map((req) => cache.delete(req)));
+    const hit = await cache.match(entry.url);
+    if (hit) {
+      setDailyWordReady(true);
+      return hit;
+    }
+    setDailyWordReady(false);
+    if (dailyVideoCacheTask) return dailyVideoCacheTask;
+    dailyVideoCacheTask = (async () => {
+      try {
+        const res = await fetch(entry.url, { mode: 'cors' });
+        if (!res || !res.ok) throw new Error('Daily video fetch failed');
+        await cache.put(entry.url, res.clone());
+        setDailyWordReady(true);
+        return res;
+      } catch (err) {
+        setDailyWordReady(false);
+        return null;
+      } finally {
+        dailyVideoCacheTask = null;
+      }
+    })();
+    return dailyVideoCacheTask;
+  } catch (err) {
+    setDailyWordReady(false);
+    return null;
+  }
+}
+
+function revokeDailyVideoUrl() {
+  if (dailyVideoObjectUrl) {
+    try { URL.revokeObjectURL(dailyVideoObjectUrl); } catch (err) { /* ignore */ }
+    dailyVideoObjectUrl = null;
+  }
+}
+
+async function openDailyWordVideo() {
+  const overlay = document.getElementById('daily-video-overlay');
+  const video = document.getElementById('daily-video');
+  const caption = document.getElementById('daily-video-caption');
+  const entry = getDailyWordEntry();
+  if (!overlay || !video || !entry) return;
+  if (typeof stopRadio === 'function') stopRadio();
+  if (typeof closeFlyout === 'function') closeFlyout();
+  if (typeof closeHubMenus === 'function') closeHubMenus();
+  revokeDailyVideoUrl();
+  if (caption) caption.textContent = `${entry.title} · ${entry.reference}`;
+  overlay.hidden = false;
+  document.body.classList.add('daily-video-open');
+  let src = entry.url;
+  try {
+    if (window.caches && typeof caches.open === 'function') {
+      const cache = await caches.open(DAILY_VIDEO_CACHE);
+      const hit = await cache.match(entry.url);
+      if (hit) {
+        const blob = await hit.blob();
+        dailyVideoObjectUrl = URL.createObjectURL(blob);
+        src = dailyVideoObjectUrl;
+        setDailyWordReady(true);
+      }
+    }
+  } catch (err) {
+    src = entry.url;
+  }
+  try { video.pause(); } catch (err) { /* ignore */ }
+  video.src = src;
+  video.setAttribute('autoplay', '');
+  const play = video.play();
+  if (play && typeof play.then === 'function') play.catch(() => {});
+}
+
+function closeDailyWordVideo() {
+  const overlay = document.getElementById('daily-video-overlay');
+  const video = document.getElementById('daily-video');
+  if (video) {
+    try { video.pause(); } catch (err) { /* ignore */ }
+    try { video.removeAttribute('src'); video.load(); } catch (err) { /* ignore */ }
+  }
+  revokeDailyVideoUrl();
+  if (overlay) overlay.hidden = true;
+  document.body.classList.remove('daily-video-open');
+}
+
+function initDailyWord() {
+  renderDailyWord();
+  syncDailyVideoCache();
+  const card = document.getElementById('daily-word-card');
+  if (card) {
+    card.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openDailyWordVideo();
+    });
+  }
+  const closeBtn = document.getElementById('btn-daily-video-close');
+  if (closeBtn) closeBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeDailyWordVideo();
+  });
+  const backdrop = document.getElementById('daily-video-backdrop');
+  if (backdrop) backdrop.addEventListener('click', () => closeDailyWordVideo());
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('daily-video-overlay') && !document.getElementById('daily-video-overlay').hidden) {
+      closeDailyWordVideo();
+    }
+  });
+}
+
 // Boot
 updateClock();
 setInterval(updateClock, 1000);
@@ -4383,6 +4607,7 @@ initMenuEditor();
 initRoutinesForm();
 initTimer();
 initWeather();
+initDailyWord();
 attachTestHook();
 loadRemoteData();
 setInterval(loadRemoteData, DATA_REFRESH_MS);

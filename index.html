@@ -74,6 +74,16 @@
           </div>
         </div>
 
+
+        <button type="button" id="daily-word-card" class="daily-word-card" aria-label="Daily Word — watch today's Bible video">
+          <div class="daily-word-kicker">Daily Word</div>
+          <p id="daily-word-quote" class="daily-word-quote"></p>
+          <div class="daily-word-footer">
+            <cite id="daily-word-ref" class="daily-word-ref"></cite>
+            <span id="daily-word-action" class="daily-word-action">▶ Watch</span>
+          </div>
+        </button>
+
         <div class="quote-block" id="insight-pane" role="button" tabindex="0" aria-label="Cycle quote, outlook, projects, and overview">
           <div class="insight-slides">
             <div class="insight-slide is-active" data-slide="quote" id="slide-quote">
@@ -261,6 +271,14 @@
         <button type="button" id="btn-timer-close">Close</button>
       </div>
     </div>
+  </div>
+
+
+  <div id="daily-video-overlay" class="daily-video-overlay" hidden>
+    <button type="button" id="btn-daily-video-close" class="daily-video-close" aria-label="Close video">✕ Close</button>
+    <div id="daily-video-backdrop" class="daily-video-backdrop" aria-hidden="true"></div>
+    <video id="daily-video" controls playsinline preload="metadata"></video>
+    <div id="daily-video-caption" class="daily-video-caption"></div>
   </div>
 
   <div id="sleep-overlay" class="sleep-overlay" aria-hidden="true"></div>
