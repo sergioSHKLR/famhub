@@ -126,7 +126,7 @@
               <span class="sync-dot" aria-hidden="true"></span>
               <span id="sync-label">Waiting for sync</span>
             </span>
-            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v17</span>
+            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v18</span>
           </div>
           <div class="controls">
             <div class="hub-menu" id="art-menu-wrap">
@@ -294,7 +294,10 @@
 
 
   <div id="daily-video-overlay" class="daily-video-overlay" hidden>
-    <button type="button" id="btn-daily-video-close" class="daily-video-close" aria-label="Close video">✕ Close</button>
+    <div class="daily-video-chrome">
+      <button type="button" id="btn-daily-video-cc" class="daily-video-cc" aria-pressed="true" aria-label="Closed captions">CC: EN</button>
+      <button type="button" id="btn-daily-video-close" class="daily-video-close" aria-label="Close video">✕ Close</button>
+    </div>
     <div id="daily-video-backdrop" class="daily-video-backdrop" aria-hidden="true"></div>
     <video id="daily-video" controls playsinline preload="metadata"></video>
     <div id="daily-video-caption" class="daily-video-caption"></div>
@@ -310,7 +313,7 @@
       <div class="settings-body">
         <section class="settings-section" id="settings-version-section">
           <h4>App Version &amp; Update</h4>
-          <div id="settings-app-version" class="settings-version">Famhub v17</div>
+          <div id="settings-app-version" class="settings-version">Famhub v18</div>
           <button type="button" id="btn-app-update">Refresh / Update App</button>
         </section>
         <section class="settings-section" id="settings-presence-section">

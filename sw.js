@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-hub-v17';
+const CACHE_NAME = 'family-hub-v18';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
 const DAILY_VIDEO_CACHE_LEGACY = ['famhub-daily-video-v1'];
 const ASSETS = [
@@ -25,7 +25,37 @@ const ASSETS = [
   './assets/audio/chef/breakfast-10min.mp3',
   './assets/audio/chef/lunch-10min.mp3',
   './assets/audio/chef/snack-10min.mp3',
-  './assets/audio/chef/dinner-10min.mp3'
+  './assets/audio/chef/dinner-10min.mp3',
+  './assets/captions/2011-10-0010-parable-of-the-good-samaritan.en.vtt',
+  './assets/captions/2011-10-0010-parable-of-the-good-samaritan.pt.vtt',
+  './assets/captions/2011-10-0011-jesus-teaches-a-samaritan-woman.en.vtt',
+  './assets/captions/2011-10-0011-jesus-teaches-a-samaritan-woman.pt.vtt',
+  './assets/captions/2011-10-0032-sermon-on-the-mount-the-beatitudes.en.vtt',
+  './assets/captions/2011-10-0032-sermon-on-the-mount-the-beatitudes.pt.vtt',
+  './assets/captions/2011-10-0034-sermon-on-the-mount-the-lords-prayer.en.vtt',
+  './assets/captions/2011-10-0034-sermon-on-the-mount-the-lords-prayer.pt.vtt',
+  './assets/captions/2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy.en.vtt',
+  './assets/captions/2011-10-0038-jesus-forgives-sins-and-heals-a-man-stricken-with-palsy.pt.vtt',
+  './assets/captions/2011-10-0055-the-prodigal-son.en.vtt',
+  './assets/captions/2011-10-0055-the-prodigal-son.pt.vtt',
+  './assets/captions/2011-10-0056-forgive-70-times-7.en.vtt',
+  './assets/captions/2011-10-0056-forgive-70-times-7.pt.vtt',
+  './assets/captions/2011-10-0059-the-good-shepherd-and-other-sheep-i-have.en.vtt',
+  './assets/captions/2011-10-0059-the-good-shepherd-and-other-sheep-i-have.pt.vtt',
+  './assets/captions/2011-10-0061-seek-ye-the-kingdom-of-god.en.vtt',
+  './assets/captions/2011-10-0061-seek-ye-the-kingdom-of-god.pt.vtt',
+  './assets/captions/2011-10-0064-suffer-the-little-children-to-come-unto-me.en.vtt',
+  './assets/captions/2011-10-0064-suffer-the-little-children-to-come-unto-me.pt.vtt',
+  './assets/captions/2011-10-013-the-last-supper.en.vtt',
+  './assets/captions/2011-10-013-the-last-supper.pt.vtt',
+  './assets/captions/2014-01-0010-the-risen-lord-appears-to-the-apostles.en.vtt',
+  './assets/captions/2014-01-0010-the-risen-lord-appears-to-the-apostles.pt.vtt',
+  './assets/captions/2014-01-0030-calming-the-tempest.en.vtt',
+  './assets/captions/2014-01-0030-calming-the-tempest.pt.vtt',
+  './assets/captions/2014-11-0024-wherefore-didst-thou-doubt.en.vtt',
+  './assets/captions/2014-11-0024-wherefore-didst-thou-doubt.pt.vtt',
+  './assets/captions/2014-11-0026-lazarus-is-raised-from-the-dead.en.vtt',
+  './assets/captions/2014-11-0026-lazarus-is-raised-from-the-dead.pt.vtt'
 ];
 
 self.addEventListener('install', (e) => {

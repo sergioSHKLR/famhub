@@ -2358,11 +2358,18 @@ body.menu-view-active .rain-heads-up {
   object-fit: contain;
 }
 
-.daily-video-close {
+.daily-video-chrome {
   position: absolute;
   top: 16px;
   right: 16px;
   z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.daily-video-cc,
+.daily-video-close {
   appearance: none;
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(10, 10, 10, 0.78);
@@ -2377,11 +2384,29 @@ body.menu-view-active .rain-heads-up {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
+.daily-video-cc {
+  min-width: 5.6rem;
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+
+.daily-video-cc:hover,
+.daily-video-cc:focus-visible,
 .daily-video-close:hover,
 .daily-video-close:focus-visible {
   background: rgba(28, 28, 28, 0.92);
   outline: 2px solid rgba(255, 255, 255, 0.45);
   outline-offset: 2px;
+}
+
+#daily-video::cue {
+  color: #ffffff;
+  background-color: rgba(6, 8, 12, 0.72);
+  font-family: "Source Serif 4", "Palatino Linotype", Palatino, "Times New Roman", serif;
+  font-size: 1.22rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .daily-video-caption {

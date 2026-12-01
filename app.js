@@ -1,8 +1,10 @@
-const APP_VERSION = 'v17';
+const APP_VERSION = 'v18';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
 const DAILY_VIDEO_CACHE_LEGACY = ['famhub-daily-video-v1'];
+const DAILY_CC_KEY = 'hub_daily_cc';
+const DAILY_CC_MODES = ['en', 'pt', 'off'];
 const DAILY_WORD_VIDEOS = [
   { id: "2011-10-0061-seek-ye-the-kingdom-of-god", quote: "Seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.", reference: "Matthew 6:33", title: "Seek Ye the Kingdom of God", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0061-seek-ye-the-kingdom-of-god-720p-eng.mp4" },
   { id: "2011-10-0032-sermon-on-the-mount-the-beatitudes", quote: "Blessed are the poor in spirit: for theirs is the kingdom of heaven.", reference: "Matthew 5:3", title: "Sermon on the Mount: The Beatitudes", url: "https://media2.ldscdn.org/assets/scripture-and-lesson-support/the-life-of-jesus-christ-bible-videos/2011-10-0032-sermon-on-the-mount-the-beatitudes-720p-eng.mp4" },
@@ -4695,6 +4697,13 @@ function attachTestHook() {
     dailyWordIndex,
     openDailyWordVideo,
     closeDailyWordVideo,
+    getDailyCaptionMode,
+    setDailyCaptionMode,
+    cycleDailyCaptionMode,
+    applyDailyCaptionMode,
+    DAILY_CC_KEY,
+    DAILY_CC_MODES,
+    DAILY_WORD_VIDEOS,
     renderDailyWord,
     syncDailyVideoCache,
     addLocalPhotos,
@@ -4758,6 +4767,7 @@ function attachTestHook() {
       presenceEnabled,
       presenceStatus,
       appVersion: APP_VERSION,
+      captionMode: getDailyCaptionMode(),
       settingsOpen: isSettingsOpen(),
       chefVoice: getChefVoiceSettings(),
       slideIdx,
@@ -4928,6 +4938,101 @@ function revokeDailyVideoUrl() {
   }
 }
 
+function getDailyCaptionMode() {
+  try {
+    const raw = localStorage.getItem(DAILY_CC_KEY);
+    if (raw === 'en' || raw === 'pt' || raw === 'off') return raw;
+    if (raw === 'on' || raw === 'true' || raw === 'showing') return 'en';
+    if (raw === 'false' || raw === 'hidden' || raw === 'disabled') return 'off';
+  } catch (err) { /* ignore */ }
+  return 'en';
+}
+
+function setDailyCaptionMode(mode) {
+  const next = DAILY_CC_MODES.includes(mode) ? mode : 'en';
+  try { localStorage.setItem(DAILY_CC_KEY, next); } catch (err) { /* ignore */ }
+  applyDailyCaptionMode();
+  renderDailyCaptionButton();
+  return next;
+}
+
+function cycleDailyCaptionMode() {
+  const cur = getDailyCaptionMode();
+  const i = Math.max(0, DAILY_CC_MODES.indexOf(cur));
+  return setDailyCaptionMode(DAILY_CC_MODES[(i + 1) % DAILY_CC_MODES.length]);
+}
+
+function dailyCaptionButtonLabel(mode) {
+  if (mode === 'en') return 'CC: EN';
+  if (mode === 'pt') return 'CC: PT';
+  return 'CC: Off';
+}
+
+function renderDailyCaptionButton() {
+  const btn = document.getElementById('btn-daily-video-cc');
+  if (!btn) return;
+  const mode = getDailyCaptionMode();
+  btn.textContent = dailyCaptionButtonLabel(mode);
+  btn.setAttribute('aria-pressed', mode === 'off' ? 'false' : 'true');
+  btn.setAttribute('aria-label', mode === 'en'
+    ? 'Closed captions: English'
+    : mode === 'pt'
+      ? 'Closed captions: Português'
+      : 'Closed captions off');
+}
+
+function captionLangIs(track, code) {
+  const lang = String(track && track.language || '').toLowerCase();
+  if (code === 'en') return lang === 'en' || lang.startsWith('en-') || lang === 'eng';
+  if (code === 'pt') return lang === 'pt' || lang.startsWith('pt-') || lang === 'por';
+  return lang === code;
+}
+
+function applyDailyCaptionMode(video) {
+  const el = video || document.getElementById('daily-video');
+  if (!el || !el.textTracks) return getDailyCaptionMode();
+  const mode = getDailyCaptionMode();
+  const tracks = el.textTracks;
+  for (let i = 0; i < tracks.length; i++) {
+    // Load cues first; Android Chrome often ignores the default attribute alone.
+    if (tracks[i].mode === 'disabled') tracks[i].mode = 'hidden';
+  }
+  for (let i = 0; i < tracks.length; i++) {
+    const track = tracks[i];
+    const show = (mode === 'en' && captionLangIs(track, 'en')) || (mode === 'pt' && captionLangIs(track, 'pt'));
+    track.mode = show ? 'showing' : 'hidden';
+  }
+  renderDailyCaptionButton();
+  return mode;
+}
+
+function clearDailyCaptionTracks(video) {
+  const el = video || document.getElementById('daily-video');
+  if (!el) return;
+  el.querySelectorAll('track').forEach((tr) => tr.remove());
+}
+
+function attachDailyCaptionTracks(video, entry) {
+  if (!video || !entry || !entry.id) return;
+  clearDailyCaptionTracks(video);
+  const makeTrack = (srclang, label, file) => {
+    const track = document.createElement('track');
+    track.kind = 'subtitles';
+    track.srclang = srclang;
+    track.label = label;
+    track.src = `./assets/captions/${entry.id}.${file}.vtt`;
+    return track;
+  };
+  video.appendChild(makeTrack('en', 'English', 'en'));
+  video.appendChild(makeTrack('pt', 'Português', 'pt'));
+  const apply = () => applyDailyCaptionMode(video);
+  video.onloadedmetadata = apply;
+  video.onplay = apply;
+  apply();
+  setTimeout(apply, 0);
+  setTimeout(apply, 250);
+}
+
 async function openDailyWordVideo() {
   const overlay = document.getElementById('daily-video-overlay');
   const video = document.getElementById('daily-video');
@@ -4958,6 +5063,9 @@ async function openDailyWordVideo() {
     src = entry.url;
   }
   try { video.pause(); } catch (err) { /* ignore */ }
+  video.removeAttribute('autoplay');
+  clearDailyCaptionTracks(video);
+  attachDailyCaptionTracks(video, entry);
   video.src = src;
   video.setAttribute('autoplay', '');
   const play = video.play();
@@ -4969,6 +5077,7 @@ function closeDailyWordVideo() {
   const video = document.getElementById('daily-video');
   if (video) {
     try { video.pause(); } catch (err) { /* ignore */ }
+    clearDailyCaptionTracks(video);
     try { video.removeAttribute('src'); video.load(); } catch (err) { /* ignore */ }
   }
   revokeDailyVideoUrl();
@@ -4987,6 +5096,13 @@ function initDailyWord() {
       openDailyWordVideo();
     });
   }
+  renderDailyCaptionButton();
+  const ccBtn = document.getElementById('btn-daily-video-cc');
+  if (ccBtn) ccBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    cycleDailyCaptionMode();
+  });
   const closeBtn = document.getElementById('btn-daily-video-close');
   if (closeBtn) closeBtn.addEventListener('click', (e) => {
     e.preventDefault();
