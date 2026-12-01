@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T09:15:00-03:00",
+  "updatedAt": "2026-12-01T13:15:00-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
     {
@@ -68,52 +68,45 @@
       "id": 10,
       "date": "2026-12-02",
       "time": "all-day",
-      "title": "CubeSmart due",
-      "color": "#e05252"
-    },
-    {
-      "id": 11,
-      "date": "2026-12-02",
-      "time": "all-day",
       "title": "USAA Renters & Auto due",
       "color": "#e05252"
     },
     {
-      "id": 12,
+      "id": 11,
       "date": "2026-12-03",
       "time": "all-day",
       "title": "Progressive due",
       "color": "#e05252"
     },
     {
-      "id": 13,
+      "id": 12,
       "date": "2026-12-03",
       "time": "all-day",
       "title": "USAA Life due",
       "color": "#e05252"
     },
     {
-      "id": 14,
+      "id": 13,
       "date": "2026-12-04",
       "time": "all-day",
       "title": "Come and See due",
       "color": "#e05252"
     },
     {
-      "id": 15,
+      "id": 14,
       "date": "2026-12-04",
       "time": "all-day",
       "title": "Academy Payday",
       "color": "#2e7d32"
     },
     {
-      "id": 16,
+      "id": 15,
       "date": "2026-12-07",
       "time": "20:00",
       "title": "VFW Meeting"
     },
     {
-      "id": 17,
+      "id": 16,
       "date": "2026-12-08",
       "time": "all-day",
       "title": "USAA Visa due",
@@ -154,7 +147,7 @@
   "repos": [
     {
       "name": "famhub",
-      "lastPush": "2026-12-01T11:04:51Z",
+      "lastPush": "2026-12-01T14:23:03Z",
       "daysIdle": 0,
       "color": "#6ea8fe"
     },
