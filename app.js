@@ -379,10 +379,13 @@ function cssUrl(url) {
 function photoIsPortrait(img) {
   const nw = img.naturalWidth || 0;
   const nh = img.naturalHeight || 0;
-  if (!nw || !nh) return false;
-  const vw = Math.max(1, window.innerWidth || 1);
-  const vh = Math.max(1, window.innerHeight || 1);
-  return (nw / nh) < (vw / vh);
+  return nh > nw;
+}
+
+function syncPortraitRoot() {
+  const root = document.getElementById('slideshow-root');
+  const active = root && root.querySelector('.slideshow-layer.is-active');
+  if (root) root.classList.toggle('is-portrait', Boolean(active && active.classList.contains('is-portrait')));
 }
 
 function paintPhotoLayer(url, isPortrait, token) {
@@ -398,15 +401,22 @@ function paintPhotoLayer(url, isPortrait, token) {
   const layer = layers[next];
   const ambient = layer.querySelector('.slideshow-ambient');
   const photo = layer.querySelector('.slideshow-photo');
-  if (ambient) ambient.style.backgroundImage = cssUrl(url);
+  if (ambient) {
+    ambient.style.backgroundImage = isPortrait ? cssUrl(url) : '';
+  }
   if (photo) photo.src = url;
   layer.classList.toggle('is-portrait', isPortrait);
   const reveal = () => {
     if (token !== photoLoadToken) return;
     layers.forEach((el, i) => el.classList.toggle('is-active', i === next));
     photoLayerIdx = next;
+    syncPortraitRoot();
   };
-  requestAnimationFrame(() => requestAnimationFrame(reveal));
+  const ready = photo && typeof photo.decode === 'function' ? photo.decode() : Promise.resolve();
+  Promise.resolve(ready).catch(() => {}).then(() => {
+    if (token !== photoLoadToken) return;
+    requestAnimationFrame(() => requestAnimationFrame(reveal));
+  });
 }
 
 function setPhoto(index) {
@@ -446,6 +456,13 @@ function getPhotoMetrics() {
     left: rect ? rect.left : 0,
     right: rect ? rect.right : 0,
     ambientOpacity: ambient ? Number(getComputedStyle(ambient).opacity) : 0,
+    ambientFilter: ambient ? getComputedStyle(ambient).filter : '',
+    ambientImage: ambient ? getComputedStyle(ambient).backgroundImage : '',
+    overlayOpacity: (() => {
+      const overlay = document.getElementById('backdrop-overlay');
+      return overlay ? Number(getComputedStyle(overlay).opacity) : 0;
+    })(),
+    rootPortrait: Boolean(document.getElementById('slideshow-root')?.classList.contains('is-portrait')),
     viewport: { width: window.innerWidth, height: window.innerHeight }
   };
 }
