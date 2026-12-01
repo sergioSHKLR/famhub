@@ -19,6 +19,14 @@ const QUOTES = [
 // Optional: Paste a public Google Calendar ICS URL routed through a CORS proxy if desired
 const ICS_FEED_URL = "";
 
+const DATA_URL = './data.json';
+const DATA_REFRESH_MS = 15 * 60 * 1000;
+const PLACEHOLDER_TASKS = new Set([
+  'Check tire pressure & fluids',
+  'Pick up hardware supplies'
+]);
+const PLACEHOLDER_EVENTS = new Set(['Family Dinner']);
+
 // --- STATE ---
 let photoIdx = 0;
 let quoteIdx = new Date().getDate() % QUOTES.length;
@@ -52,8 +60,28 @@ function setQuote(index) {
 }
 
 // --- CALENDAR ---
+function isAllDay(time) {
+  return !time || time === 'all-day';
+}
+
+function formatEventTime(time) {
+  return isAllDay(time) ? 'All day' : time;
+}
+
+function formatEventDate(dateStr) {
+  const [year, month, day] = String(dateStr).split('-').map(Number);
+  if (!year || !month || !day) return dateStr;
+  const date = new Date(year, month - 1, day);
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function eventSortKey(ev) {
+  const time = isAllDay(ev.time) ? '00:00' : ev.time;
+  return `${ev.date}T${time}`;
+}
+
 function saveEvents() {
-  events.sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
+  events.sort((a, b) => eventSortKey(a).localeCompare(eventSortKey(b)));
   localStorage.setItem('hub_events', JSON.stringify(events));
   renderEvents();
 }
@@ -66,7 +94,7 @@ function renderEvents() {
     li.className = 'cal-item';
     li.innerHTML = `
     <div>
-    <div class="cal-meta">${ev.date} • ${ev.time}</div>
+    <div class="cal-meta">${formatEventDate(ev.date)} • ${formatEventTime(ev.time)}</div>
     <div class="cal-title">${ev.title}</div>
     </div>
     <button class="delete-btn" aria-label="Delete Event">✕</button>
@@ -109,17 +137,43 @@ function renderTasks() {
 }
 
 // --- REMOTE DATA (high-level only) ---
+function mergeTasks(remote, local) {
+  const localItems = local || [];
+  const localById = new Map(localItems.map(t => [t.id, t]));
+  const remoteIds = new Set(remote.map(t => t.id));
+  const merged = remote.map(rt => {
+    const existing = localById.get(rt.id);
+    const done = existing && existing.text === rt.text ? Boolean(existing.done) : Boolean(rt.done);
+    return { id: rt.id, text: rt.text, done };
+  });
+  const localOnly = localItems.filter(t => !remoteIds.has(t.id) && !PLACEHOLDER_TASKS.has(t.text));
+  return merged.concat(localOnly);
+}
+
+function mergeEvents(remote, local) {
+  const localItems = local || [];
+  const remoteIds = new Set(remote.map(ev => ev.id));
+  const synced = remote.map(ev => ({
+    id: ev.id,
+    date: ev.date,
+    time: ev.time,
+    title: ev.title
+  }));
+  const localOnly = localItems.filter(ev => !remoteIds.has(ev.id) && !PLACEHOLDER_EVENTS.has(ev.title));
+  return synced.concat(localOnly);
+}
+
 async function loadRemoteData() {
   try {
-    const res = await fetch('data.json?t=' + Date.now());
+    const res = await fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return;
     const data = await res.json();
     if (Array.isArray(data.events)) {
-      events = data.events;
+      events = mergeEvents(data.events, events);
       saveEvents();
     }
     if (Array.isArray(data.tasks)) {
-      tasks = data.tasks;
+      tasks = mergeTasks(data.tasks, tasks);
       saveTasks();
     }
   } catch (err) {
@@ -174,7 +228,7 @@ setQuote(quoteIdx);
 renderEvents();
 renderTasks();
 loadRemoteData();
-setInterval(loadRemoteData, 2 * 60 * 60 * 1000); // Refresh every 2 hours
+setInterval(loadRemoteData, DATA_REFRESH_MS);
 
 // Register Service Worker for Offline PWA Support
 if ('serviceWorker' in navigator) {
