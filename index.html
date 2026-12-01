@@ -20,16 +20,33 @@
   <div id="backdrop-overlay"></div>
 
   <main class="hub-grid">
-    <!-- Left Column: Clock, Quote & Photo Controls -->
+    <!-- Left Column: Clock, cycling insight pane & Photo Controls -->
     <section class="panel left-panel">
       <div class="clock-block">
         <div id="clock-time">00:00</div>
         <div id="clock-date">Loading date...</div>
       </div>
 
-      <div class="quote-block">
-        <p id="quote-text">"Simplicity is about subtracting the obvious and adding the meaningful."</p>
-        <span id="quote-author">— John Maeda</span>
+      <div class="quote-block" id="insight-pane" role="button" tabindex="0" aria-label="Cycle quote, projects, and overview">
+        <div class="insight-slides">
+          <div class="insight-slide is-active" data-slide="quote" id="slide-quote">
+            <p id="quote-text">"Simplicity is about subtracting the obvious and adding the meaningful."</p>
+            <span id="quote-author">— John Maeda</span>
+          </div>
+          <div class="insight-slide" data-slide="repos" id="slide-repos">
+            <div class="slide-label">PROJECTS</div>
+            <ul id="repo-list" class="repo-list"></ul>
+          </div>
+          <div class="insight-slide" data-slide="overview" id="slide-overview">
+            <div class="slide-label">OVERVIEW</div>
+            <ul id="overview-list" class="overview-list"></ul>
+          </div>
+        </div>
+        <div class="slide-dots" id="slide-dots">
+          <button type="button" class="slide-dot is-active" data-slide="0" aria-label="Show quote"></button>
+          <button type="button" class="slide-dot" data-slide="1" aria-label="Show projects"></button>
+          <button type="button" class="slide-dot" data-slide="2" aria-label="Show overview"></button>
+        </div>
       </div>
 
       <div class="status-bar">
