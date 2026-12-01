@@ -7,10 +7,11 @@
   <meta name="theme-color" content="#0a0a0a" />
   <title>Family Hub</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Roboto+Slab:wght@400;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Outfit:wght@400;600;700&family=Roboto+Slab:wght@400;600&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -25,14 +26,35 @@
       <section class="panel left-panel">
         <div class="clock-block">
           <div id="clock-time">00:00</div>
-          <div id="clock-date">Loading date...</div>
+          <div class="clock-meta">
+            <div id="clock-date">Loading date...</div>
+            <div id="weather-badge" class="weather-badge" hidden></div>
+          </div>
         </div>
 
-        <div class="quote-block" id="insight-pane" role="button" tabindex="0" aria-label="Cycle quote, projects, and overview">
+        <div class="quote-block" id="insight-pane" role="button" tabindex="0" aria-label="Cycle quote, menu, outlook, projects, and overview">
           <div class="insight-slides">
             <div class="insight-slide is-active" data-slide="quote" id="slide-quote">
               <p id="quote-text">"Simplicity is about subtracting the obvious and adding the meaningful."</p>
               <span id="quote-author">— John Maeda</span>
+            </div>
+            <div class="insight-slide" data-slide="menu" id="slide-menu">
+              <div class="slide-label">TODAY'S MENU</div>
+              <div class="chef-wrap">
+                <div class="chef-stage" id="chef-stage">
+                  <img class="chef-art" src="assets/chef-menu.webp" alt="Chef figurine holding today's menu chalkboard" width="782" height="1400" />
+                  <button type="button" class="chef-board" id="btn-menu" title="Tap to edit today's menu" aria-label="Edit today's menu">
+                    <div class="chalk-lines" id="menu-text"></div>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="insight-slide" data-slide="outlook" id="slide-outlook">
+              <div class="slide-label">OUTLOOK</div>
+              <div class="outlook-stack">
+                <div id="forecast-list" class="forecast-list"></div>
+                <div id="countdown-list" class="countdown-list"></div>
+              </div>
             </div>
             <div class="insight-slide" data-slide="repos" id="slide-repos">
               <div class="slide-label">PROJECTS</div>
@@ -43,21 +65,24 @@
               <ul id="overview-list" class="overview-list"></ul>
             </div>
           </div>
-          <div class="slide-dots" id="slide-dots">
-            <button type="button" class="slide-dot is-active" data-slide="0" aria-label="Show quote"></button>
-            <button type="button" class="slide-dot" data-slide="1" aria-label="Show projects"></button>
-            <button type="button" class="slide-dot" data-slide="2" aria-label="Show overview"></button>
-          </div>
+          <div class="slide-dots" id="slide-dots"></div>
         </div>
 
         <div class="status-bar">
-          <span id="photo-caption">Ambient Mode</span>
+          <div class="status-left">
+            <span id="photo-caption">Ambient Mode</span>
+            <span id="sync-status" class="sync-status is-pending" title="Waiting for the latest dashboard sync">
+              <span class="sync-dot" aria-hidden="true"></span>
+              <span id="sync-label">Waiting for sync</span>
+            </span>
+          </div>
           <div class="controls">
             <button id="btn-art" type="button" title="Art Mode — hide the dashboard and show only the photo. Cover the camera for about a second, then uncover, to toggle." aria-label="Art Mode" aria-pressed="false">Art</button>
             <button id="btn-presence" type="button" class="btn-presence" title="Presence — keep the screen awake when someone is in front. Uses the camera locally; nothing is recorded or sent." aria-label="Presence" aria-pressed="false">
               <span id="presence-dot" class="presence-dot" aria-hidden="true"></span>
               Presence
             </button>
+            <button id="btn-timer" type="button" title="Quick kitchen / focus timer" aria-label="Timer" aria-pressed="false">Timer</button>
             <button id="btn-next-photo" title="Next Photo" aria-label="Next Photo">↻ Photo</button>
             <button id="btn-next-quote" title="Next Quote" aria-label="Next Quote">↻ Quote</button>
           </div>
@@ -79,6 +104,14 @@
           <h2>TASKS</h2>
           <button id="btn-clear-done" aria-label="Clear Completed">Clear Done</button>
         </header>
+        <div class="daily-block">
+          <div class="daily-label">DAILY</div>
+          <form id="routine-form" class="inline-form daily-form">
+            <input type="text" id="routine-input" placeholder="Add daily routine..." autocomplete="off" required />
+            <button type="submit">+</button>
+          </form>
+          <ul id="routine-list" class="item-list daily-list"></ul>
+        </div>
         <form id="task-form" class="inline-form">
           <input type="text" id="task-input" placeholder="Add task..." autocomplete="off" required />
           <button type="submit">+</button>
@@ -101,6 +134,38 @@
       </div>
     </form>
   </dialog>
+
+  <dialog id="menu-modal">
+    <form id="menu-form" method="dialog">
+      <h3>Today's Menu</h3>
+      <p class="modal-hint">One dish per line. Saved on this tablet and cleared each midnight.</p>
+      <textarea id="menu-input" rows="6" placeholder="e.g. Feijoada&#10;Rice &amp; farofa&#10;Orange slices"></textarea>
+      <div class="modal-actions">
+        <button type="button" id="btn-clear-menu">Clear</button>
+        <button type="button" id="btn-cancel-menu">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="timer-overlay" class="timer-overlay" hidden>
+    <div class="timer-card" role="dialog" aria-labelledby="timer-display" aria-modal="true">
+      <div id="timer-display" class="timer-display">05:00</div>
+      <div id="timer-done-label" class="timer-done-label" hidden>Time's up</div>
+      <div class="timer-presets">
+        <button type="button" class="timer-preset" data-min="5">5m</button>
+        <button type="button" class="timer-preset" data-min="10">10m</button>
+        <button type="button" class="timer-preset" data-min="15">15m</button>
+        <button type="button" class="timer-preset" data-min="25">25m</button>
+        <button type="button" id="btn-timer-plus">+1m</button>
+      </div>
+      <div class="timer-actions">
+        <button type="button" id="btn-timer-toggle" class="primary">Start</button>
+        <button type="button" id="btn-timer-reset">Reset</button>
+        <button type="button" id="btn-timer-close">Close</button>
+      </div>
+    </div>
+  </div>
 
   <div id="sleep-overlay" class="sleep-overlay" aria-hidden="true"></div>
 

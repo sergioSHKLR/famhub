@@ -290,10 +290,9 @@ body.night-dim #slideshow-bg {
 
 .status-bar {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 8px;
-  flex-wrap: wrap;
   border-top: 1px solid var(--border);
   padding-top: 12px;
   font-size: 0.85rem;
@@ -303,7 +302,7 @@ body.night-dim #slideshow-bg {
 .controls {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 8px;
 }
 
@@ -597,6 +596,465 @@ button.primary {
   color: var(--bg-dark);
 }
 
+/* Clock + weather badge */
+.clock-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+#clock-date {
+  margin-top: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.weather-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.weather-badge[hidden] {
+  display: none;
+}
+
+.weather-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.weather-temp {
+  font-variant-numeric: tabular-nums;
+}
+
+.weather-place {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Status bar: caption + sync freshness */
+.status-left {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+}
+
+#photo-caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.sync-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8a8a8a;
+  flex-shrink: 0;
+}
+
+.sync-status.is-fresh .sync-dot {
+  background: #74c69d;
+  box-shadow: 0 0 6px rgba(116, 198, 157, 0.7);
+}
+
+.sync-status.is-stale .sync-dot,
+.sync-status.is-offline .sync-dot {
+  background: #f5c16c;
+  box-shadow: 0 0 6px rgba(245, 193, 108, 0.55);
+}
+
+.sync-status.is-pending .sync-dot {
+  background: #8a8a8a;
+}
+
+/* Today's Menu — chef figurine + chalkboard */
+.chef-wrap {
+  flex: 1;
+  min-height: 0;
+  height: calc(100% - 1.4rem);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#slide-menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.chef-stage {
+  position: relative;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  transform-origin: 50% 88%;
+  animation: chef-sway 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.chef-art {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.chef-board {
+  position: absolute;
+  left: 55.2%;
+  top: 17.4%;
+  width: 32.8%;
+  height: 32.6%;
+  padding: 6% 7% 7%;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  color: #f4f1e8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: 'Caveat', cursive;
+}
+
+.chef-board:hover,
+.chef-board:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.chalk-lines {
+  width: 100%;
+  color: #f3efe2;
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  font-size: clamp(0.7rem, 2.4vw, 1.35rem);
+  line-height: 1.15;
+  text-align: center;
+  letter-spacing: 0.01em;
+  transform: rotate(-1.4deg);
+  text-shadow:
+    0 0 1px rgba(255, 255, 255, 0.35),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+  animation: chalk-reveal 0.9s ease-out both;
+}
+
+.chalk-lines.is-placeholder {
+  color: rgba(243, 239, 226, 0.62);
+  font-weight: 500;
+  font-size: clamp(0.65rem, 2vw, 1.05rem);
+}
+
+.chalk-line {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+}
+
+@keyframes chef-sway {
+  0%, 100% { transform: rotate(-0.65deg) translateY(0); }
+  50% { transform: rotate(0.75deg) translateY(-4px); }
+}
+
+@keyframes chalk-reveal {
+  from { opacity: 0; filter: blur(1.5px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chef-stage {
+    animation: none;
+    transform: none;
+  }
+  .chalk-lines {
+    animation: none;
+  }
+}
+
+/* Outlook: 3-day forecast + milestone countdowns */
+.outlook-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.forecast-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.forecast-day {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 8px 9px;
+  background: rgba(255, 255, 255, 0.05);
+  min-width: 0;
+}
+
+.forecast-day.is-today {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.forecast-name {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.forecast-icon {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.forecast-temps {
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast-temps span {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+
+.forecast-pop {
+  font-size: 0.68rem;
+  color: #7eb6ff;
+  font-weight: 600;
+}
+
+.forecast-empty,
+.countdown-empty {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.countdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.countdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-left: 3px solid var(--item-color, var(--border));
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--item-color, #ffffff) 12%, rgba(255, 255, 255, 0.04));
+}
+
+.countdown-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.countdown-days {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.countdown-unit {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+/* Daily routines */
+.daily-block {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.daily-label {
+  font-size: 0.72rem;
+  letter-spacing: 2px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.daily-form {
+  margin-bottom: 8px;
+}
+
+.daily-list {
+  flex: 0 1 auto;
+  max-height: 28vh;
+  overflow-y: auto;
+  gap: 8px;
+}
+
+.daily-list .task-item {
+  padding: 8px 10px;
+  background: rgba(116, 198, 157, 0.06);
+}
+
+/* Timer overlay */
+.timer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.timer-overlay[hidden] {
+  display: none;
+}
+
+.timer-card {
+  width: min(420px, 92vw);
+  background: rgba(18, 18, 18, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 24px 22px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.timer-display {
+  font-size: 4.4rem;
+  font-weight: 700;
+  letter-spacing: -2px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-done-label {
+  margin-top: 8px;
+  font-size: 1rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--idle-warn);
+  font-weight: 700;
+}
+
+.timer-presets,
+.timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+#btn-timer.is-running,
+#btn-timer[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+#btn-timer.is-done,
+.timer-card.is-done {
+  animation: timer-pulse 1s ease-in-out infinite;
+}
+
+@keyframes timer-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 193, 108, 0.0); }
+  50% { box-shadow: 0 0 0 6px rgba(245, 193, 108, 0.22); }
+}
+
+#btn-timer.is-done {
+  background: color-mix(in srgb, var(--idle-warn) 35%, rgba(255,255,255,0.1));
+  color: var(--text-main);
+}
+
+.modal-hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  line-height: 1.4;
+}
+
+#menu-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#menu-input,
+textarea {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  padding: 10px 12px;
+  resize: vertical;
+  width: 100%;
+}
+
+#menu-input:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
 /* Narrow phones / stacked tablet portrait */
 @media (max-width: 900px) {
   html, body {
@@ -639,7 +1097,24 @@ button.primary {
   }
 
   .quote-block {
-    min-height: 240px;
+    min-height: 300px;
+  }
+
+  .clock-meta {
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+
+  .chef-wrap {
+    min-height: 220px;
+  }
+
+  .timer-display {
+    font-size: 3.4rem;
+  }
+
+  .daily-list {
+    max-height: 22vh;
   }
 
   .center-panel, .right-panel {

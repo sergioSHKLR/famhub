@@ -16,8 +16,14 @@ Ambient family dashboard. Clock, rotating background, daily quote, local schedul
 - Burn-in care: photo breather, rotating column spotlight, slow orbital drift, periodic column swap, and night dim
 - Art Mode (photo-only), via the Art button or a short hand-cover pulse on the camera
 - Optional local camera presence: keep the screen awake when someone is in front, sleep when the room is empty
+- Local weather badge and 3-day outlook (Open-Meteo, no API key)
+- Milestone countdowns and a cycling Today's Menu announced by the chef figurine
+- Auto-resetting daily routines (checks clear at midnight BRT)
+- Quick kitchen / focus timer in the bottom bar
+- Sync freshness indicator
+- Optional custom photo album in `data.json` for Art Mode and the background
 
-All data stays in the browser. Camera frames are processed in memory only and are never recorded or sent anywhere.
+All data stays in the browser. Camera frames are processed in memory only and are never recorded or sent anywhere. `data.json` holds only high-level titles and dates — never amounts, account numbers, full addresses, or private notes.
 
 ## Files
 
@@ -27,6 +33,8 @@ All data stays in the browser. Camera frames are processed in memory only and ar
 | `style.css` | Dark glass panels, landscape grid |
 | `app.js` | Clock, slideshow, quotes, tasks, events |
 | `manifest.json` | PWA metadata |
+| `data.json` | High-level schedule, tasks, weather config, menu, routines |
+| `assets/chef-menu.webp` | Chef figurine with a blank chalkboard |
 | `sw.js` | Offline cache |
 
 ## Customize
