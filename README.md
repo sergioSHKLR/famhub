@@ -14,12 +14,12 @@ Ambient family dashboard. Clock, rotating background, daily quote, local schedul
 - PWA: installable, offline-capable via service worker
 - Landscape-first layout (tuned for ~1340×800)
 - Burn-in care: photo breather, rotating column spotlight, slow orbital drift, periodic column swap, and night dim
-- Art Mode (photo-only), via the Art button or a short hand-cover pulse on the camera
+- Art Mode (photo-only), with themed albums (Geo, Fauna, Flora, Beach, Mountains, Seasons, Texas, Florida, Itajaí, Night Sky) plus a short hand-cover pulse on the camera
 - Optional local camera presence: keep the screen awake when someone is in front, sleep when the room is empty
 - Local weather badge and 3-day outlook (Open-Meteo, no API key)
 - Milestone countdowns and a cycling Today's Menu announced by the chef figurine
 - Auto-resetting daily routines (checks clear at midnight BRT)
-- Quick kitchen / focus timer in the bottom bar
+- Kitchen menu: View announces Today's Menu (chalk scribble + speech in the menu's language), Set edits the chalkboard, and Timer starts a quick countdown
 - Sync freshness indicator
 - Optional custom photo album in `data.json` for Art Mode and the background
 
@@ -39,13 +39,12 @@ All data stays in the browser. Camera frames are processed in memory only and ar
 
 ## Customize
 
-Edit the arrays at the top of `app.js`:
+Edit the quote list and `PHOTO_THEMES` catalog at the top of `app.js`:
 
 ```js
-const PHOTOS = [
-  { url: 'https://...', label: 'Caption' },
-  // or local: { url: './photos/1.jpg', label: 'Home' }
-];
+const PHOTO_THEMES = {
+  beach: { label: 'Beach', photos: [{ url: 'https://...', label: 'Caption' }] }
+};
 
 const QUOTES = [
   { text: "...", author: "..." },

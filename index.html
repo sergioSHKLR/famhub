@@ -77,12 +77,22 @@
             </span>
           </div>
           <div class="controls">
-            <button id="btn-art" type="button" title="Art Mode — hide the dashboard and show only the photo. Cover the camera for about a second, then uncover, to toggle." aria-label="Art Mode" aria-pressed="false">Art</button>
+            <div class="hub-menu" id="art-menu-wrap">
+              <button id="btn-art" type="button" title="Art — pick a photo theme or enter Art Mode. Cover the camera for about a second, then uncover, to toggle." aria-label="Art" aria-haspopup="true" aria-expanded="false" aria-pressed="false">Art</button>
+              <div id="art-popover" class="hub-popover art-popover" hidden role="menu" aria-label="Art themes"></div>
+            </div>
             <button id="btn-presence" type="button" class="btn-presence" title="Presence — keep the screen awake when someone is in front. Uses the camera locally; nothing is recorded or sent." aria-label="Presence" aria-pressed="false">
               <span id="presence-dot" class="presence-dot" aria-hidden="true"></span>
               Presence
             </button>
-            <button id="btn-timer" type="button" title="Quick kitchen / focus timer" aria-label="Timer" aria-pressed="false">Timer</button>
+            <div class="hub-menu" id="kitchen-menu-wrap">
+              <button id="btn-kitchen" type="button" title="Kitchen — view or set today's menu, or start a timer" aria-label="Kitchen" aria-haspopup="true" aria-expanded="false" aria-pressed="false">Kitchen</button>
+              <div id="kitchen-popover" class="hub-popover" hidden role="menu" aria-label="Kitchen">
+                <button type="button" id="btn-kitchen-view" role="menuitem">View</button>
+                <button type="button" id="btn-kitchen-set" role="menuitem">Set</button>
+                <button type="button" id="btn-kitchen-timer" role="menuitem">Timer</button>
+              </div>
+            </div>
             <button id="btn-next-photo" title="Next Photo" aria-label="Next Photo">↻ Photo</button>
             <button id="btn-next-quote" title="Next Quote" aria-label="Next Quote">↻ Quote</button>
           </div>

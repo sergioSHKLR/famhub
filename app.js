@@ -1,10 +1,133 @@
 // --- CONFIGURATION ---
-// Add your own image URLs or relative paths (e.g., './photos/1.jpg')
-const PHOTOS = [
-  { url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1340&q=80', label: 'Yosemite Valley' },
-  { url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1340&q=80', label: 'Morning Fog' },
-  { url: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1340&q=80', label: 'Woodland Trail' },
-  { url: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1340&q=80', label: 'Night Ridge' }
+// Curated Art Mode photo themes. Every URL was verified HTTP 200 (image/jpeg).
+const PHOTO_THEMES = {
+  geo: {
+    label: 'Geo',
+    photos: [
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Lower_Antelope_Canyon_November_2018_008.jpg/1920px-Lower_Antelope_Canyon_November_2018_008.jpg', label: 'Lower Antelope Canyon' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Bryce_Canyon_Amphitheater_Hoodoos_Panorama.jpg/1920px-Bryce_Canyon_Amphitheater_Hoodoos_Panorama.jpg', label: 'Bryce Canyon hoodoos' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Bryce_Amphitheater_from_Sunrise_Point%2C_Bryce_Canyon_National_Park%2C_Utah.jpg/1920px-Bryce_Amphitheater_from_Sunrise_Point%2C_Bryce_Canyon_National_Park%2C_Utah.jpg', label: 'Bryce Canyon at sunrise' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Grand_Canyon_Powell_Point_Evening_Light_02_2013.jpg/1920px-Grand_Canyon_Powell_Point_Evening_Light_02_2013.jpg', label: 'Grand Canyon evening light' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Le_Grand_Canyon_du_Colorado_panorama_en_2016.JPG/1920px-Le_Grand_Canyon_du_Colorado_panorama_en_2016.JPG', label: 'Grand Canyon panorama' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Zhangye_Danxia_National_Geopark.jpg/1920px-Zhangye_Danxia_National_Geopark.jpg', label: 'Zhangye Danxia' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Petermann_Ranges_%28AU%29%2C_Uluru-Kata_Tjuta_National_Park%2C_Uluru_--_2019_--_3688.jpg/1920px-Petermann_Ranges_%28AU%29%2C_Uluru-Kata_Tjuta_National_Park%2C_Uluru_--_2019_--_3688.jpg', label: 'Uluru' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/038_Svartifoss_waterfall_%28Iceland%29_Photo_by_Giles_Laurent.jpg/1920px-038_Svartifoss_waterfall_%28Iceland%29_Photo_by_Giles_Laurent.jpg', label: 'Svartifoss basalt columns' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Forrest_Gump_Point_Monument_Valley_November_2018_001.jpg/1920px-Forrest_Gump_Point_Monument_Valley_November_2018_001.jpg', label: 'Monument Valley' }
+    ]
+  },
+  fauna: {
+    label: 'Fauna',
+    photos: [
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Savanna_Elephants_%28Loxodonta_africana%29_family_..._%2852844381572%29.jpg/1920px-Savanna_Elephants_%28Loxodonta_africana%29_family_..._%2852844381572%29.jpg', label: 'Savanna elephants' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Makalali_Game_Reserve_%28ZA%29%2C_Elefant_--_2024_--_1806.jpg/1920px-Makalali_Game_Reserve_%28ZA%29%2C_Elefant_--_2024_--_1806.jpg', label: 'Elephant at Makalali' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Yellowstone_National_Park_%28WY%2C_USA%29%2C_Upper_Geyser_Basin%2C_Bison_--_2022_--_2582.jpg/1920px-Yellowstone_National_Park_%28WY%2C_USA%29%2C_Upper_Geyser_Basin%2C_Bison_--_2022_--_2582.jpg', label: 'Yellowstone bison' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Deer_and_Fog_in_Big_Meadows_%2844883257445%29.jpg/1920px-Deer_and_Fog_in_Big_Meadows_%2844883257445%29.jpg', label: 'Deer in Big Meadows fog' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Roe_deer_in_morning_mist_Lower_Havel_Valley.jpg/1920px-Roe_deer_in_morning_mist_Lower_Havel_Valley.jpg', label: 'Roe deer in morning mist' }
+    ]
+  },
+  flora: {
+    label: 'Flora',
+    photos: [
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Lavender_field_and_Mont_Ventoux.jpg/1920px-Lavender_field_and_Mont_Ventoux.jpg', label: 'Lavender and Mont Ventoux' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Lavender_Field_Provence_France_021.JPG/1920px-Lavender_Field_Provence_France_021.JPG', label: 'Provence lavender field' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Sun_through_the_redwoods.jpg/1920px-Sun_through_the_redwoods.jpg', label: 'Sun through the redwoods' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/6/69/Sunflower_field_in_Italy.jpg', label: 'Sunflower field in Italy' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Sunflower_landscape_%288079990962%29.jpg/1920px-Sunflower_landscape_%288079990962%29.jpg', label: 'Sunflower landscape' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Netherlands-4031_-_Bulb_Fields_%2811612856506%29.jpg/1920px-Netherlands-4031_-_Bulb_Fields_%2811612856506%29.jpg', label: 'Tulip fields in the Netherlands' }
+    ]
+  },
+  beach: {
+    label: 'Beach',
+    photos: [
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Koh_Lipe_%28island%29%2C_Tropical_beach%2C_Thailand.jpg/1920px-Koh_Lipe_%28island%29%2C_Tropical_beach%2C_Thailand.jpg', label: 'Koh Lipe beach' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Koh_Lipe_%28island%29%2C_Tropical_beach_2%2C_Thailand.jpg/1920px-Koh_Lipe_%28island%29%2C_Tropical_beach_2%2C_Thailand.jpg', label: 'Koh Lipe shore' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Malapascua_%28island%29%2C_Tropical_beach%2C_Turquoise_water%2C_Philippines.jpg/1920px-Malapascua_%28island%29%2C_Tropical_beach%2C_Turquoise_water%2C_Philippines.jpg', label: 'Malapascua turquoise water' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Havelock_Island%2C_Mangrove_tree_on_the_beach%2C_Andaman_Islands.jpg/1920px-Havelock_Island%2C_Mangrove_tree_on_the_beach%2C_Andaman_Islands.jpg', label: 'Havelock Island' }
+    ]
+  },
+  mountains: {
+    label: 'Mountains',
+    photos: [
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Valley_View_Yosemite_August_2013_002.jpg/1920px-Valley_View_Yosemite_August_2013_002.jpg', label: 'Yosemite Valley View' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Mount_Fitz_Roy_at_Sunset.jpg/1920px-Mount_Fitz_Roy_at_Sunset.jpg', label: 'Fitz Roy at sunset' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/4/49/Cuernos_del_Paine_from_Lake_Peho%C3%A9.jpg', label: 'Cuernos del Paine' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/e/ee/Torres_del_Paine_%28Chile%29.jpg', label: 'Torres del Paine' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/A_view_towards_Torres_Del_Paine.jpg/1920px-A_view_towards_Torres_Del_Paine.jpg', label: 'Toward Torres del Paine' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Matterhorn_Riffelsee.jpg/1920px-Matterhorn_Riffelsee.jpg', label: 'Matterhorn from the Riffelsee' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Eiger_M%C3%B6nch_Jungfrau_bei_Abendrot.jpg/1920px-Eiger_M%C3%B6nch_Jungfrau_bei_Abendrot.jpg', label: 'Eiger, Mönch and Jungfrau' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Lake_Moraine-Banff_National_Park.jpg/1920px-Lake_Moraine-Banff_National_Park.jpg', label: 'Moraine Lake, Banff' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Peyto_Lake.jpg/1920px-Peyto_Lake.jpg', label: 'Peyto Lake' }
+    ]
+  },
+  seasons: {
+    label: 'Seasons',
+    photos: [
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Autumn-forest-foliage-country-road_-_West_Virginia_-_ForestWander.jpg/1920px-Autumn-forest-foliage-country-road_-_West_Virginia_-_ForestWander.jpg', label: 'Autumn country road' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Autumn-foliage-mountain-sunset_-_West_Virginia_-_ForestWander.jpg/1920px-Autumn-foliage-mountain-sunset_-_West_Virginia_-_ForestWander.jpg', label: 'Autumn mountain sunset' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Winter_landscape_of_Carpathian_forest.jpg/1920px-Winter_landscape_of_Carpathian_forest.jpg', label: 'Carpathian winter forest' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/a/ae/Winter-Snow-Stream-Forest_-_West_Virginia_-_ForestWander.jpg', label: 'Winter snow stream' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/River_gorge_with_red_bridge_and_cherry_blossoms_at_a_hot-spring_area%2C_Kochi_Prefecture%2C_March_2014.jpg/1920px-River_gorge_with_red_bridge_and_cherry_blossoms_at_a_hot-spring_area%2C_Kochi_Prefecture%2C_March_2014.jpg', label: 'Spring cherry blossoms, Kochi' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Lavender_field_and_Mont_Ventoux.jpg/1920px-Lavender_field_and_Mont_Ventoux.jpg', label: 'Summer lavender fields' }
+    ]
+  },
+  texas: {
+    label: 'Texas',
+    photos: [
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Palo_Duro_Canyon_State_Park_-_41788434560.jpg/1920px-Palo_Duro_Canyon_State_Park_-_41788434560.jpg', label: 'Palo Duro Canyon' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Palo_Duro_Canyon_from_CCC_Overlook_2024.jpg/1920px-Palo_Duro_Canyon_from_CCC_Overlook_2024.jpg', label: 'Palo Duro from the CCC Overlook' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Big_Bend_Santa_Elena_Canyon_2006.JPG/1920px-Big_Bend_Santa_Elena_Canyon_2006.JPG', label: 'Santa Elena Canyon, Big Bend' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Gfp-texas-big-bend-national-park-flowing-into-the-sunset.jpg/1920px-Gfp-texas-big-bend-national-park-flowing-into-the-sunset.jpg', label: 'Big Bend sunset' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Big_Bend_South_Rim_sunset.jpg/1920px-Big_Bend_South_Rim_sunset.jpg', label: 'Chisos South Rim sunset' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Enchanted_Rock_Landscape_Early_Morning_2024.jpg/1920px-Enchanted_Rock_Landscape_Early_Morning_2024.jpg', label: 'Enchanted Rock at dawn' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Aerial_View_of_Enchanted_Rock.jpg/1920px-Aerial_View_of_Enchanted_Rock.jpg', label: 'Enchanted Rock from above' }
+    ]
+  },
+  florida: {
+    label: 'Florida',
+    photos: [
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Everglades_Landscape_%2849833757502%29.jpg/1920px-Everglades_Landscape_%2849833757502%29.jpg', label: 'Everglades landscape' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Early_morning_Smathers_Beach_Key_West.JPG/1920px-Early_morning_Smathers_Beach_Key_West.JPG', label: 'Smathers Beach, Key West' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Fort_Zachary_Taylor_Beach_from_the_West%2C_Key_West%2C_Florida.jpg/1920px-Fort_Zachary_Taylor_Beach_from_the_West%2C_Key_West%2C_Florida.jpg', label: 'Fort Zachary Taylor Beach' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Islamorada_Sunset.jpg/1920px-Islamorada_Sunset.jpg', label: 'Islamorada sunset' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Sunset_at_Bahia_Honda_State_Park.JPG/1920px-Sunset_at_Bahia_Honda_State_Park.JPG', label: 'Bahia Honda sunset' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Beached_sunset%2C_NPSphoto%2C_G.Gardner_%289257934696%29.jpg/1920px-Beached_sunset%2C_NPSphoto%2C_G.Gardner_%289257934696%29.jpg', label: 'Everglades beach sunset' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Florida_Bay_%281%29%2C_NPSPhoto_%289250055084%29.jpg/1920px-Florida_Bay_%281%29%2C_NPSPhoto_%289250055084%29.jpg', label: 'Florida Bay' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Cape_Sable%2C_NPSPhoto_%289247270199%29.jpg/1920px-Cape_Sable%2C_NPSPhoto_%289247270199%29.jpg', label: 'Cape Sable, Everglades' }
+    ]
+  },
+  itajai: {
+    label: 'Itajaí',
+    photos: [
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/ITAJAI_%28Praia_Brava%2C_com_Balne%C3%A1rio_Cambori%C3%BA_ao_fundo%29%2C_Santa_Catarina%2C_Brasil_by_Nivaldo_Cit_Filho_-_panoramio.jpg/1920px-ITAJAI_%28Praia_Brava%2C_com_Balne%C3%A1rio_Cambori%C3%BA_ao_fundo%29%2C_Santa_Catarina%2C_Brasil_by_Nivaldo_Cit_Filho_-_panoramio.jpg', label: 'Praia Brava, Itajaí' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Itajai_aerial_1.jpg/1920px-Itajai_aerial_1.jpg', label: 'Itajaí from the air' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Itajai_aerial_2.jpg/1920px-Itajai_aerial_2.jpg', label: 'Itajaí river mouth' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/7/71/Vista-Panoramica-Itajai-Marina-Centreventos-Morro-Fazenda-Centro-Porto-Rio.jpg', label: 'Itajaí marina and port' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Renato_Soares_Farol_e_Molhes_da_Barra_Itajai_SC_%2826713614887%29.jpg/1920px-Renato_Soares_Farol_e_Molhes_da_Barra_Itajai_SC_%2826713614887%29.jpg', label: 'Itajaí jetties and lighthouse' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Renato-Soares_Praia_das_Cabe%C3%A7udas_Itajai_SC_%2841581821121%29.jpg/1920px-Renato-Soares_Praia_das_Cabe%C3%A7udas_Itajai_SC_%2841581821121%29.jpg', label: 'Praia das Cabeçudas, Itajaí' }
+    ]
+  },
+  nightsky: {
+    label: 'Night Sky',
+    photos: [
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Davis_Mountains_View_of_Milky_Way.jpg/1920px-Davis_Mountains_View_of_Milky_Way.jpg', label: 'Milky Way over the Davis Mountains' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Ka%C3%A7kar_Mountains_Night_Sky_View.jpg/1920px-Ka%C3%A7kar_Mountains_Night_Sky_View.jpg', label: 'Night sky over the Kaçkar Mountains' },
+      { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Bontecou_Lake_Milky_Way_panorama.jpg/1920px-Bontecou_Lake_Milky_Way_panorama.jpg', label: 'Milky Way over Bontecou Lake' }
+    ]
+  }
+};
+
+const THEME_ORDER = [
+  ['all', 'All'],
+  ['geo', 'Geo'],
+  ['fauna', 'Fauna'],
+  ['flora', 'Flora'],
+  ['beach', 'Beach'],
+  ['mountains', 'Mountains'],
+  ['seasons', 'Seasons'],
+  ['texas', 'Texas'],
+  ['florida', 'Florida'],
+  ['itajai', 'Itajaí'],
+  ['nightsky', 'Night Sky']
 ];
 
 const QUOTES = [
@@ -26,6 +149,7 @@ const TZ = 'America/Sao_Paulo';
 const WEATHER_REFRESH_MS = 30 * 60 * 1000;
 const WEATHER_CACHE_KEY = 'hub_weather';
 const MENU_KEY = 'hub_menu';
+const ART_THEME_KEY = 'hub_art_theme';
 const ROUTINES_EXTRA_KEY = 'hub_routines_extra';
 const ROUTINES_HIDDEN_KEY = 'hub_routines_hidden';
 const ROUTINES_DONE_KEY = 'hub_routines_done';
@@ -120,6 +244,9 @@ let weatherTimer = null;
 let countdowns = [];
 let remoteMenu = { date: '', items: [] };
 let albumPhotos = [];
+let artTheme = localStorage.getItem(ART_THEME_KEY) || 'all';
+let slideHoldTimer = null;
+let announceClearTimer = null;
 let routines = [];
 let dataUpdatedAt = '';
 let lastDataFetchAt = 0;
@@ -156,8 +283,50 @@ function updateClock() {
 }
 
 // --- SLIDESHOW ---
+function dedupePhotos(list) {
+  const seen = new Set();
+  return (list || []).filter((item) => {
+    const key = resolvePhotoUrl(item && (item.url || item.src) || '');
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function themePhotos(id) {
+  const pack = PHOTO_THEMES[id];
+  return pack && Array.isArray(pack.photos) ? pack.photos.slice() : [];
+}
+
+function allThemePhotos() {
+  const list = [];
+  THEME_ORDER.forEach(([id]) => {
+    if (id === 'all' || id === 'personal') return;
+    list.push(...themePhotos(id));
+  });
+  return dedupePhotos(list);
+}
+
+function hasPersonalPhotos() {
+  return Array.isArray(albumPhotos) && albumPhotos.length > 0;
+}
+
+function isValidArtTheme(id) {
+  if (id === 'all') return true;
+  if (id === 'personal') return hasPersonalPhotos();
+  return Boolean(PHOTO_THEMES[id] && themePhotos(id).length);
+}
+
 function photoList() {
-  return (albumPhotos && albumPhotos.length) ? albumPhotos : PHOTOS;
+  const theme = isValidArtTheme(artTheme) ? artTheme : 'all';
+  if (theme === 'personal') return hasPersonalPhotos() ? albumPhotos.slice() : allThemePhotos();
+  if (theme === 'all') {
+    const combined = allThemePhotos();
+    if (hasPersonalPhotos()) return dedupePhotos(albumPhotos.concat(combined));
+    return combined;
+  }
+  const pack = themePhotos(theme);
+  return pack.length ? pack : allThemePhotos();
 }
 
 function resolvePhotoUrl(url) {
@@ -512,8 +681,29 @@ function showSlide(index) {
 }
 
 function startSlideCycle() {
+  if (slideHoldTimer) {
+    clearTimeout(slideHoldTimer);
+    slideHoldTimer = null;
+  }
   if (slideTimer) clearInterval(slideTimer);
   slideTimer = setInterval(() => showSlide(slideIdx + 1), SLIDE_MS);
+}
+
+function stopSlideCycle() {
+  if (slideTimer) {
+    clearInterval(slideTimer);
+    slideTimer = null;
+  }
+}
+
+function holdSlideCycle(ms) {
+  const hold = Math.max(1000, Number(ms) || 20000);
+  stopSlideCycle();
+  if (slideHoldTimer) clearTimeout(slideHoldTimer);
+  slideHoldTimer = setTimeout(() => {
+    slideHoldTimer = null;
+    startSlideCycle();
+  }, hold);
 }
 
 function jumpSlide(index) {
@@ -731,7 +921,12 @@ async function loadRemoteData() {
       const nextPhotos = mergePhotos(data.photos);
       const changed = JSON.stringify(nextPhotos) !== JSON.stringify(albumPhotos);
       albumPhotos = nextPhotos;
-      if (changed) setPhoto(0);
+      if (artTheme === 'personal' && !hasPersonalPhotos()) {
+        artTheme = 'all';
+        localStorage.setItem(ART_THEME_KEY, artTheme);
+      }
+      if (changed) setPhoto(photoIdx);
+      renderArtMenu();
     }
     updateSyncStatus();
     renderOverview();
@@ -978,24 +1173,186 @@ function isMenuPlaceholder(items) {
   return items.length === 1 && items[0].trim().toLowerCase() === MENU_PLACEHOLDER.toLowerCase();
 }
 
-function renderMenu() {
+function renderMenu(mode = 'fade') {
   const host = document.getElementById('menu-text');
   if (!host) return;
   const items = getTodaysMenuItems();
   const placeholder = isMenuPlaceholder(items);
   const lines = placeholder ? MENU_PLACEHOLDER_LINES : items;
   host.classList.toggle('is-placeholder', placeholder);
+  host.classList.remove('is-scribbling');
   host.innerHTML = '';
+  const count = placeholder ? 1 : lines.length;
+  const size = count <= 1 ? '1.2em' : count === 2 ? '1.05em' : count === 3 ? '0.92em' : '0.8em';
+  host.style.fontSize = `clamp(0.62rem, 2.1vw, ${size.replace('em', 'rem')})`;
+  if (mode === 'scribble') {
+    scribbleChalkLines(host, lines);
+    return;
+  }
   lines.forEach((line) => {
     const row = document.createElement('span');
     row.className = 'chalk-line';
     row.textContent = line;
     host.appendChild(row);
   });
-  const count = placeholder ? 1 : lines.length;
-  const size = count <= 1 ? '1.2em' : count === 2 ? '1.05em' : count === 3 ? '0.92em' : '0.8em';
-  host.style.fontSize = `clamp(0.62rem, 2.1vw, ${size.replace('em', 'rem')})`;
   restartChalkAnim();
+}
+
+function scribbleChalkLines(host, lines) {
+  let delay = 0.08;
+  lines.forEach((line) => {
+    const row = document.createElement('span');
+    row.className = 'chalk-line';
+    const chars = Array.from(String(line || ''));
+    chars.forEach((ch) => {
+      const span = document.createElement('span');
+      span.className = 'chalk-char';
+      span.textContent = ch;
+      span.style.animationDelay = `${delay.toFixed(3)}s`;
+      delay += ch === ' ' ? 0.03 : 0.055;
+      row.appendChild(span);
+    });
+    host.appendChild(row);
+    delay += 0.22;
+  });
+  host.classList.add('is-scribbling');
+}
+
+const MENU_LANG_INTRO = {
+  'pt-BR': 'Cardápio de hoje:',
+  'en-US': "Today's menu:",
+  'es-ES': 'Menú de hoy:'
+};
+
+const MENU_LANG_WORDS = {
+  'pt-BR': ['hoje', 'cardápio', 'cardapio', 'feijoada', 'farofa', 'feijão', 'feijao', 'frango', 'peixe', 'almoço', 'almoco', 'jantar', 'sobremesa', 'mandioca', 'aipim', 'linguiça', 'linguica', 'churrasco', 'moqueca', 'tutu', 'couve', 'laranja', 'pão', 'pao', 'queijo', 'arroz', 'salada', 'sopa', 'carne', 'feito', 'grelhado', 'assado', 'cozido', 'legumes', 'banana', 'aipim', 'vai'],
+  'en-US': ['today', 'menu', 'chicken', 'beef', 'pork', 'fish', 'rice', 'beans', 'salad', 'soup', 'dessert', 'bread', 'cheese', 'dinner', 'lunch', 'breakfast', 'grilled', 'roasted', 'steak', 'pasta', 'sauce', 'potato', 'potatoes', 'vegetables', 'tomato', 'tomatoes', 'with'],
+  'es-ES': ['hoy', 'menú', 'menu', 'pollo', 'pescado', 'ensalada', 'sopa', 'postre', 'pan', 'queso', 'almuerzo', 'cena', 'empanada', 'paella', 'tortilla', 'arroz', 'carne', 'asado', 'sopa']
+};
+
+const MENU_LANG_LIGHT = {
+  'pt-BR': ['e', 'de', 'da', 'do', 'com', 'para', 'um', 'uma', 'ao', 'na', 'no', 'os', 'as', 'dos', 'das'],
+  'en-US': ['and', 'the', 'of', 'with', 'a', 'an', 'for'],
+  'es-ES': ['y', 'de', 'del', 'con', 'para', 'un', 'una', 'el', 'la', 'los', 'las']
+};
+
+function detectMenuLanguage(text) {
+  const raw = String(text || '');
+  const lower = raw.toLowerCase();
+  const scores = { 'pt-BR': 0, 'en-US': 0, 'es-ES': 0 };
+  const ptChars = (raw.match(/[ãõçÃÕÇ]/g) || []).length;
+  const esChars = (raw.match(/[ñ¿¡Ñ]/g) || []).length;
+  const sharedAccents = (raw.match(/[áàâéêíóôúüÁÀÂÉÊÍÓÔÚÜ]/g) || []).length;
+  scores['pt-BR'] += ptChars * 4;
+  scores['es-ES'] += esChars * 4;
+  if (ptChars && !esChars) scores['pt-BR'] += 2;
+  if (sharedAccents && !esChars) scores['pt-BR'] += Math.min(3, sharedAccents);
+  const words = lower.split(/[^\p{L}]+/u).filter(Boolean);
+  words.forEach((word) => {
+    Object.keys(MENU_LANG_WORDS).forEach((lang) => {
+      if (MENU_LANG_WORDS[lang].includes(word)) scores[lang] += 3;
+      else if (MENU_LANG_LIGHT[lang].includes(word)) scores[lang] += 0.5;
+    });
+  });
+  const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  if (ranked[0][1] <= 0) return 'en-US';
+  if (ranked[0][1] < 2 && ranked[0][0] !== 'en-US') return 'en-US';
+  return ranked[0][0];
+}
+
+function menuSpeechText() {
+  const items = getTodaysMenuItems();
+  if (isMenuPlaceholder(items)) return '';
+  return items.join('\n');
+}
+
+function pickSpeechVoice(lang) {
+  if (!window.speechSynthesis || typeof speechSynthesis.getVoices !== 'function') return null;
+  const voices = speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  const wanted = String(lang || 'en-US').toLowerCase().replace('_', '-');
+  const exact = voices.find((v) => (v.lang || '').toLowerCase().replace('_', '-') === wanted);
+  if (exact) return exact;
+  const prefix = wanted.slice(0, 2);
+  const regional = voices.find((v) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(prefix));
+  return regional || null;
+}
+
+function stopMenuSpeech() {
+  try {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+  } catch (err) {
+    // Speech can be unavailable or already cancelled.
+  }
+}
+
+function announceMenuSpeech() {
+  if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return { lang: 'en-US', spoken: false };
+  const items = getTodaysMenuItems();
+  const placeholder = isMenuPlaceholder(items);
+  const body = placeholder ? '' : items.join('. ');
+  const lang = placeholder ? 'en-US' : detectMenuLanguage(body || items.join(' '));
+  const intro = MENU_LANG_INTRO[lang] || MENU_LANG_INTRO['en-US'];
+  const fallback = lang === 'pt-BR'
+    ? 'O cardápio de hoje ainda não foi definido.'
+    : lang === 'es-ES'
+      ? 'El menú de hoy aún no está definido.'
+      : "Today's menu hasn't been set yet.";
+  const text = placeholder ? fallback : `${intro} ${body}`;
+  try {
+    stopMenuSpeech();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = lang;
+    utter.rate = 0.96;
+    const voice = pickSpeechVoice(lang);
+    if (voice) utter.voice = voice;
+    const resumeAfter = () => holdSlideCycle(5000);
+    utter.onend = resumeAfter;
+    utter.onerror = resumeAfter;
+    const speak = () => {
+      try { speechSynthesis.speak(utter); } catch (err) { /* ignore */ }
+    };
+    if (!(speechSynthesis.getVoices() || []).length) {
+      const once = () => { speechSynthesis.removeEventListener('voiceschanged', once); const later = pickSpeechVoice(lang); if (later) utter.voice = later; speak(); };
+      speechSynthesis.addEventListener('voiceschanged', once);
+      setTimeout(speak, 250);
+    } else {
+      speak();
+    }
+    return { lang, spoken: true, text };
+  } catch (err) {
+    return { lang, spoken: false };
+  }
+}
+
+function showMenuSlideAndHold(ms) {
+  const slides = [...document.querySelectorAll('.insight-slide')];
+  const index = slides.findIndex((slide) => slide.dataset.slide === 'menu');
+  if (index >= 0) showSlide(index);
+  holdSlideCycle(ms || 22000);
+}
+
+function playChefAnnouncement() {
+  const stage = document.getElementById('chef-stage');
+  if (stage) {
+    stage.classList.remove('is-announcing');
+    void stage.offsetWidth;
+    stage.classList.add('is-announcing');
+    if (announceClearTimer) clearTimeout(announceClearTimer);
+    announceClearTimer = setTimeout(() => {
+      stage.classList.remove('is-announcing');
+      announceClearTimer = null;
+    }, 7000);
+  }
+  renderMenu('scribble');
+  return announceMenuSpeech();
+}
+
+function playKitchenView() {
+  closeHubMenus();
+  if (isArtMode) setArtMode(false);
+  showMenuSlideAndHold(24000);
+  playChefAnnouncement();
 }
 
 function saveMenuItems(items) {
@@ -1220,7 +1577,7 @@ function formatTimer(ms) {
 }
 
 function updateTimerChrome() {
-  const btn = document.getElementById('btn-timer');
+  const btn = document.getElementById('btn-kitchen');
   const display = document.getElementById('timer-display');
   const overlay = document.getElementById('timer-overlay');
   const card = overlay && overlay.querySelector('.timer-card');
@@ -1236,8 +1593,8 @@ function updateTimerChrome() {
     btn.classList.toggle('is-done', timerDone);
     btn.setAttribute('aria-pressed', timerRunning || timerDone ? 'true' : 'false');
     if (timerDone) btn.textContent = "Time's up";
-    else if (timerRunning || (timerRemainingMs > 0 && timerRemainingMs !== timerDurationMs)) btn.textContent = formatTimer(shown);
-    else btn.textContent = 'Timer';
+    else if (timerRunning || (timerRemainingMs > 0 && timerRemainingMs !== timerDurationMs)) btn.textContent = `Kitchen ${formatTimer(shown)}`;
+    else btn.textContent = 'Kitchen';
   }
 }
 
@@ -1371,8 +1728,6 @@ function openTimerOverlay() {
   const overlay = document.getElementById('timer-overlay');
   if (!overlay) return;
   overlay.hidden = false;
-  const btn = document.getElementById('btn-timer');
-  if (btn) btn.setAttribute('aria-expanded', 'true');
   updateTimerChrome();
 }
 
@@ -1380,24 +1735,11 @@ function closeTimerOverlay() {
   const overlay = document.getElementById('timer-overlay');
   if (!overlay) return;
   overlay.hidden = true;
-  const btn = document.getElementById('btn-timer');
-  if (btn) btn.setAttribute('aria-expanded', 'false');
   updateTimerChrome();
 }
 
 function initTimer() {
-  const btn = document.getElementById('btn-timer');
   const overlay = document.getElementById('timer-overlay');
-  if (btn) {
-    btn.addEventListener('pointerdown', (e) => e.stopPropagation());
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!overlay || overlay.hidden) openTimerOverlay();
-      else if (!timerDone) closeTimerOverlay();
-      else openTimerOverlay();
-    });
-  }
   document.querySelectorAll('.timer-preset').forEach((preset) => {
     preset.addEventListener('click', (e) => {
       e.preventDefault();
@@ -1429,10 +1771,195 @@ function initTimer() {
     });
     overlay.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && overlay && !overlay.hidden && !timerDone) closeTimerOverlay();
-  });
   updateTimerChrome();
+}
+
+
+// --- ART + KITCHEN POPOVER MENUS ---
+function isHubMenuOpen(name) {
+  const el = document.getElementById(name === 'art' ? 'art-popover' : 'kitchen-popover');
+  return Boolean(el && !el.hidden);
+}
+
+function setHubMenuOpen(name, open) {
+  const pop = document.getElementById(name === 'art' ? 'art-popover' : 'kitchen-popover');
+  const btn = document.getElementById(name === 'art' ? 'btn-art' : 'btn-kitchen');
+  if (pop) pop.hidden = !open;
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function closeHubMenus() {
+  setHubMenuOpen('art', false);
+  setHubMenuOpen('kitchen', false);
+}
+
+function toggleHubMenu(name) {
+  const willOpen = !isHubMenuOpen(name);
+  closeHubMenus();
+  if (willOpen) {
+    if (name === 'art') renderArtMenu();
+    setHubMenuOpen(name, true);
+  }
+}
+
+function currentPhotoUrl() {
+  const list = photoList();
+  const current = list[photoIdx] || {};
+  return resolvePhotoUrl(current.url || current.src || '');
+}
+
+function pickFreshPhotoIndex() {
+  const list = photoList();
+  if (!list.length) return 0;
+  if (list.length === 1) return 0;
+  const current = currentPhotoUrl();
+  const options = [];
+  list.forEach((item, i) => {
+    const url = resolvePhotoUrl(item.url || item.src || '');
+    if (url !== current) options.push(i);
+  });
+  const pool = options.length ? options : list.map((_, i) => i);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function setArtTheme(theme, options = {}) {
+  const enterArt = options.enterArt === true;
+  const fresh = options.fresh !== false;
+  const next = isValidArtTheme(theme) ? theme : 'all';
+  artTheme = next;
+  localStorage.setItem(ART_THEME_KEY, next);
+  if (fresh) setPhoto(pickFreshPhotoIndex());
+  else if (photoList().length) setPhoto(photoIdx);
+  renderArtMenu();
+  if (enterArt) setArtMode(true);
+}
+
+function renderArtMenu() {
+  const host = document.getElementById('art-popover');
+  if (!host) return;
+  const wasOpen = !host.hidden;
+  host.innerHTML = '';
+
+  const start = document.createElement('button');
+  start.type = 'button';
+  start.className = 'art-start';
+  start.setAttribute('role', 'menuitem');
+  start.textContent = isArtMode ? 'Art Mode on' : 'Start Art Mode';
+  start.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeHubMenus();
+    if (!photoList().length) return;
+    if (!isArtMode) setPhoto(pickFreshPhotoIndex());
+    setArtMode(true);
+  });
+  host.appendChild(start);
+
+  const sep = document.createElement('div');
+  sep.className = 'hub-popover-sep';
+  host.appendChild(sep);
+
+  THEME_ORDER.forEach(([id, label]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('role', 'menuitem');
+    btn.dataset.theme = id;
+    btn.textContent = label;
+    if (artTheme === id) btn.classList.add('is-checked');
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setArtTheme(id, { enterArt: true, fresh: true });
+    });
+    host.appendChild(btn);
+  });
+
+  if (hasPersonalPhotos()) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'art-personal';
+    btn.setAttribute('role', 'menuitem');
+    btn.dataset.theme = 'personal';
+    btn.textContent = 'Personal';
+    if (artTheme === 'personal') btn.classList.add('is-checked');
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setArtTheme('personal', { enterArt: true, fresh: true });
+    });
+    host.appendChild(btn);
+  }
+
+  host.hidden = !wasOpen;
+}
+
+function initHubMenus() {
+  const artBtn = document.getElementById('btn-art');
+  if (artBtn) {
+    artBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    artBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleHubMenu('art');
+    });
+  }
+  const kitchenBtn = document.getElementById('btn-kitchen');
+  if (kitchenBtn) {
+    kitchenBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    kitchenBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleHubMenu('kitchen');
+    });
+  }
+  const view = document.getElementById('btn-kitchen-view');
+  if (view) {
+    view.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      playKitchenView();
+    });
+  }
+  const setBtn = document.getElementById('btn-kitchen-set');
+  if (setBtn) {
+    setBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeHubMenus();
+      openMenuEditor();
+    });
+  }
+  const timerBtn = document.getElementById('btn-kitchen-timer');
+  if (timerBtn) {
+    timerBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeHubMenus();
+      openTimerOverlay();
+    });
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target && e.target.closest && e.target.closest('.hub-menu')) return;
+    closeHubMenus();
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (isHubMenuOpen('art') || isHubMenuOpen('kitchen')) {
+      e.preventDefault();
+      closeHubMenus();
+      return;
+    }
+    const overlay = document.getElementById('timer-overlay');
+    if (overlay && !overlay.hidden && !timerDone) {
+      e.preventDefault();
+      closeTimerOverlay();
+    }
+  });
+  if (!isValidArtTheme(artTheme)) {
+    artTheme = 'all';
+    localStorage.setItem(ART_THEME_KEY, artTheme);
+  }
+  renderArtMenu();
 }
 
 // --- BURN-IN CARE, ART MODE, PRESENCE ---
@@ -1526,9 +2053,13 @@ function setArtMode(on) {
     btn.setAttribute('aria-pressed', isArtMode ? 'true' : 'false');
     btn.title = isArtMode
       ? 'Art Mode on — tap the screen or cover the camera for about a second to return to the dashboard.'
-      : 'Art Mode — hide the dashboard and show only the photo. Cover the camera for about a second, then uncover, to toggle.';
+      : 'Art — pick a photo theme or enter Art Mode. Cover the camera for about a second, then uncover, to toggle.';
   }
-  if (isArtMode) endBreather();
+  if (isArtMode) {
+    endBreather();
+    closeHubMenus();
+  }
+  renderArtMenu();
   notePresenceActivity();
 }
 
@@ -1589,7 +2120,7 @@ function displayCareTick() {
 
 function isControlTarget(target) {
   if (!target || !target.closest) return false;
-  return Boolean(target.closest('#btn-art, #btn-presence, #btn-timer, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal'));
+  return Boolean(target.closest('#btn-art, #btn-presence, #btn-kitchen, .hub-menu, .hub-popover, #sleep-overlay, #timer-overlay, #menu-modal, #event-modal'));
 }
 
 function onUserActivity(e) {
@@ -1912,15 +2443,6 @@ async function cameraPermissionGranted() {
 }
 
 function initArtAndPresence() {
-  const artBtn = document.getElementById('btn-art');
-  if (artBtn) {
-    artBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-    artBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      toggleArtMode();
-    });
-  }
   const presenceBtn = document.getElementById('btn-presence');
   if (presenceBtn) {
     presenceBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -1977,6 +2499,13 @@ function attachTestHook() {
     pauseTimer,
     resetTimer,
     openMenuEditor,
+    playKitchenView,
+    detectMenuLanguage,
+    announceMenuSpeech,
+    setArtTheme,
+    photoList,
+    closeHubMenus,
+    toggleHubMenu,
     getState: () => ({
       isArtMode,
       isSleeping,
@@ -1984,6 +2513,7 @@ function attachTestHook() {
       columnShift,
       spotlightIdx,
       photoIdx,
+      artTheme,
       presenceEnabled,
       presenceStatus,
       slideIdx,
@@ -1992,6 +2522,7 @@ function attachTestHook() {
       countdowns,
       routines,
       menuItems: getTodaysMenuItems(),
+      menuLanguage: detectMenuLanguage(getTodaysMenuItems().join(' ')),
       timerRunning,
       timerDone,
       timerRemainingMs,
@@ -2058,6 +2589,7 @@ updateSyncStatus();
 initInsightPane();
 initDisplayCare();
 initArtAndPresence();
+initHubMenus();
 initMenuEditor();
 initRoutinesForm();
 initTimer();
