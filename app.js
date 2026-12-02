@@ -1,4 +1,4 @@
-const APP_VERSION = 'v21';
+const APP_VERSION = 'v22';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
@@ -6,6 +6,7 @@ const FIREBASE_DB_URL = 'https://famhub-shklr-sync-default-rtdb.firebaseio.com';
 const SYNC_KEY_STORAGE = 'famhub_sync_key';
 const DISMISSED_STORAGE = 'famhub_dismissed';
 const LAST_CMD_STORAGE = 'famhub_last_cmd_id';
+const WALL_RECEIVER_STORAGE = 'famhub_wall_receiver';
 const SYNC_KEY_LEN = 24;
 const REMOTE_APP_ORIGIN = 'https://sergioshklr.github.io/famhub';
 const SYNC_CMD_MAX_AGE_MS = 60 * 1000;
@@ -2504,7 +2505,142 @@ function radioFallbackOrError() {
   setRadioStatus('error');
 }
 
+const SILENT_UNLOCK_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+let radioUnlocked = false;
+let radioNeedsTap = false;
+let pendingRadioResume = null;
+let wallUnlockBound = false;
+
+function shouldPlayLocalMedia() {
+  return !isRemoteView() && isWallReceiver();
+}
+
+function silenceLocalMedia() {
+  const radio = typeof radioEl === 'function' ? radioEl() : document.getElementById('hub-radio');
+  if (radio) {
+    try { radio.pause(); } catch (err) { /* ignore */ }
+  }
+  const chef = typeof chefAudioEl === 'function' ? chefAudioEl() : document.getElementById('chef-audio');
+  if (chef) {
+    try { chef.pause(); } catch (err) { /* ignore */ }
+  }
+  const video = document.getElementById('daily-video');
+  if (video) {
+    try { video.pause(); } catch (err) { /* ignore */ }
+  }
+}
+
+function isAutoplayBlocked(err) {
+  const name = err && err.name;
+  const msg = String((err && err.message) || err || '');
+  return name === 'NotAllowedError' || /NotAllowedError|user didn't interact|user gesture required|play\(\) request was interrupted/i.test(msg) && /NotAllowed|gesture|interact/i.test(msg);
+}
+
+function setRadioTapPromptVisible(on) {
+  const el = document.getElementById('radio-tap-prompt');
+  if (el) el.hidden = !on;
+}
+
+function markRadioNeedsTap(resume) {
+  radioNeedsTap = true;
+  if (resume) pendingRadioResume = resume;
+  setRadioTapPromptVisible(true);
+  if (typeof schedulePublishTabletState === 'function') schedulePublishTabletState();
+  if (typeof publishTabletState === 'function') publishTabletState(true);
+}
+
+function clearRadioNeedsTap() {
+  const had = radioNeedsTap;
+  radioNeedsTap = false;
+  pendingRadioResume = null;
+  setRadioTapPromptVisible(false);
+  if (had && typeof schedulePublishTabletState === 'function') {
+    schedulePublishTabletState();
+    if (typeof publishTabletState === 'function') publishTabletState(true);
+  }
+}
+
+function resumePendingRadio() {
+  const pending = pendingRadioResume;
+  clearRadioNeedsTap();
+  if (!shouldPlayLocalMedia()) return;
+  if (pending && pending.action === 'stop') {
+    stopRadio();
+    return;
+  }
+  if (pending && pending.station) {
+    if (pending.station !== radioStationId) selectRadioStation(pending.station);
+    else playRadio();
+    return;
+  }
+  playRadio();
+}
+
+function watchRadioPlay(playPromise, onOtherError) {
+  if (!playPromise || typeof playPromise.then !== 'function') return;
+  playPromise.then(() => {
+    radioSwitching = false;
+    radioUnlocked = true;
+    if (radioNeedsTap) clearRadioNeedsTap();
+  }).catch((err) => {
+    radioSwitching = false;
+    if (isAutoplayBlocked(err)) {
+      markRadioNeedsTap({ station: radioStationId, mode: radioMode });
+      return;
+    }
+    if (typeof onOtherError === 'function') onOtherError(err);
+  });
+}
+
+async function unlockRadioAudio() {
+  if (!isWallReceiver()) return false;
+  const audio = radioEl();
+  if (!audio) return false;
+  const resumeNeeded = radioNeedsTap;
+  if (!audio.paused && (radioStatus === 'playing' || radioStatus === 'buffering')) {
+    radioUnlocked = true;
+    if (resumeNeeded) resumePendingRadio();
+    return true;
+  }
+  if (!radioUnlocked) {
+    const prevMuted = audio.muted;
+    const hadRealSrc = Boolean(audio.src) && !String(audio.src).startsWith('data:');
+    try {
+      if (!hadRealSrc) audio.src = SILENT_UNLOCK_WAV;
+      audio.muted = true;
+      const play = audio.play();
+      if (play && typeof play.then === 'function') await play;
+      if (!hadRealSrc || String(audio.src).startsWith('data:')) {
+        try { audio.pause(); } catch (err) { /* ignore */ }
+        if (!hadRealSrc) {
+          try { audio.removeAttribute('src'); audio.load(); } catch (err) { /* ignore */ }
+        }
+      }
+      audio.muted = false;
+      radioUnlocked = true;
+    } catch (err) {
+      try { audio.pause(); } catch (pauseErr) { /* ignore */ }
+      audio.muted = prevMuted;
+    }
+  }
+  if (resumeNeeded) resumePendingRadio();
+  return radioUnlocked;
+}
+
+function bindWallAudioUnlock() {
+  if (wallUnlockBound) return;
+  wallUnlockBound = true;
+  const onGesture = () => {
+    if (!isWallReceiver()) return;
+    unlockRadioAudio();
+  };
+  ['pointerdown', 'touchstart', 'click'].forEach((type) => {
+    document.addEventListener(type, onGesture, { capture: true, passive: true });
+  });
+}
+
 function startRadioSource(url) {
+  if (!shouldPlayLocalMedia()) return;
   const audio = radioEl();
   if (!audio || !url) return;
   radioSwitching = true;
@@ -2515,8 +2651,7 @@ function startRadioSource(url) {
   const play = audio.play();
   setRadioStatus('buffering');
   if (play && typeof play.then === 'function') {
-    play.then(() => { radioSwitching = false; }).catch(() => {
-      radioSwitching = false;
+    watchRadioPlay(play, () => {
       if (radioMode === 'stream') radioFallbackOrError();
       else setRadioStatus('error', 'Unable to play');
     });
@@ -2572,6 +2707,7 @@ function warmCountryCache() {
 }
 
 function playRadio() {
+  if (!shouldPlayLocalMedia()) return;
   const audio = radioEl();
   if (!audio) return;
   if (radioMode === 'bundle') {
@@ -2586,7 +2722,7 @@ function playRadio() {
     const url = track.url;
     if (src && !audio.error && (src === url || src.endsWith(url.replace(/^\.\//, '')) || src.includes('assets/audio/country/') && src.includes(url.split('/').pop()))) {
       audio.volume = radioVolume / 100;
-      audio.play().then(() => setRadioStatus('playing')).catch(() => setRadioStatus('error', 'Unable to play'));
+      watchRadioPlay(audio.play().then(() => setRadioStatus('playing')), () => setRadioStatus('error', 'Unable to play'));
       return;
     }
     startRadioSource(url);
@@ -2602,7 +2738,7 @@ function playRadio() {
     if (!track) return;
     if (audio.src === track.url && !audio.error) {
       audio.volume = radioVolume / 100;
-      audio.play().then(() => setRadioStatus('playing')).catch(() => setRadioStatus('error', 'Unable to play'));
+      watchRadioPlay(audio.play().then(() => setRadioStatus('playing')), () => setRadioStatus('error', 'Unable to play'));
       return;
     }
     startRadioSource(track.url);
@@ -2613,7 +2749,7 @@ function playRadio() {
   const src = audio.currentSrc || audio.src || '';
   if (src && !audio.error && (src === url || src.endsWith(url) || src.includes(url))) {
     audio.volume = radioVolume / 100;
-    audio.play().then(() => setRadioStatus('playing')).catch(() => radioFallbackOrError());
+    watchRadioPlay(audio.play().then(() => setRadioStatus('playing')), () => radioFallbackOrError());
     return;
   }
   startRadioSource(url);
@@ -3350,6 +3486,7 @@ function showMenuSlideAndHold(ms) {
 }
 
 function playChefAnnouncement() {
+  if (!shouldPlayLocalMedia()) return null;
   highlightedMeal = null;
   renderMenu('scribble');
   return playChefClip('menu-ready', { toast: 'Il menù di oggi è pronto!' });
@@ -4786,6 +4923,39 @@ function isRemoteView() {
   }
 }
 
+function wallDisplayWidth() {
+  const screenW = (typeof window.screen === 'object' && window.screen && Number(window.screen.width)) || 0;
+  return Math.max(Number(window.innerWidth) || 0, screenW);
+}
+
+function defaultIsWallReceiver() {
+  if (isRemoteView()) return false;
+  return wallDisplayWidth() >= 900;
+}
+
+function isWallReceiver() {
+  if (isRemoteView()) return false;
+  try {
+    const raw = localStorage.getItem(WALL_RECEIVER_STORAGE);
+    if (raw === 'true') return true;
+    if (raw === 'false') return false;
+  } catch (err) { /* ignore */ }
+  return defaultIsWallReceiver();
+}
+
+function setWallReceiver(enabled) {
+  try { localStorage.setItem(WALL_RECEIVER_STORAGE, enabled ? 'true' : 'false'); } catch (err) { /* ignore */ }
+  if (!isWallReceiver()) {
+    if (typeof stopStateHeartbeat === 'function') stopStateHeartbeat();
+    silenceLocalMedia();
+  } else if (typeof getSyncKey === 'function' && getSyncKey() && typeof startStateHeartbeat === 'function') {
+    startStateHeartbeat();
+  }
+  if (typeof bindWallAudioUnlock === 'function') bindWallAudioUnlock();
+  if (typeof renderSyncSettings === 'function') renderSyncSettings();
+  if (typeof schedulePublishTabletState === 'function') schedulePublishTabletState();
+}
+
 function parseHubHash() {
   const raw = String(location.hash || '').replace(/^#/, '');
   const flags = new Set();
@@ -4958,13 +5128,14 @@ function currentTabletState() {
     radioStation: radioStationId,
     isSleeping: Boolean(isSleeping),
     version: APP_VERSION,
+    radioNeedsTap: Boolean(radioNeedsTap),
     updatedAt: Date.now()
   };
 }
 
 async function publishTabletState(force) {
-  if (isRemoteView() || !getSyncKey()) {
-    lastSyncWriteError = `skipped: remote=${isRemoteView()} key=${Boolean(getSyncKey())} force=${Boolean(force)}`;
+  if (!isWallReceiver() || !getSyncKey()) {
+    lastSyncWriteError = `skipped: wall=${isWallReceiver()} remote=${isRemoteView()} key=${Boolean(getSyncKey())} force=${Boolean(force)}`;
     return null;
   }
   if (schedulePublishTabletState.timer) {
@@ -4981,7 +5152,7 @@ async function publishTabletState(force) {
 }
 
 async function writeLatestTabletState(gen) {
-  if (isRemoteView() || !getSyncKey()) return null;
+  if (!isWallReceiver() || !getSyncKey()) return null;
   if (gen !== publishGen) return lastPublishState;
   const state = currentTabletState();
   remoteTabletState = state;
@@ -4994,7 +5165,7 @@ async function writeLatestTabletState(gen) {
 
 function startStateHeartbeat() {
   stopStateHeartbeat();
-  if (isRemoteView() || !getSyncKey()) return;
+  if (!isWallReceiver() || !getSyncKey()) return;
   publishTabletState();
   syncStateTimer = setInterval(() => { publishTabletState(); }, SYNC_STATE_HEARTBEAT_MS);
 }
@@ -5195,7 +5366,7 @@ function applyRemoteTabletState(state) {
 }
 
 async function handleRemoteCommand(cmd) {
-  if (isRemoteView()) return;
+  if (isRemoteView() || !isWallReceiver()) return;
   if (!cmd || !cmd.id || !cmd.type) return;
   if (String(cmd.id) === String(lastHandledCmdId)) return;
   const ts = Number(cmd.ts) || 0;
@@ -5329,6 +5500,8 @@ function renderSyncSettings() {
   }
   if (keyEl) keyEl.textContent = key ? maskSyncKey(key) : 'No key';
   if (enable) enable.hidden = Boolean(key);
+  const wallToggle = document.getElementById('wall-receiver-toggle');
+  if (wallToggle) wallToggle.checked = isWallReceiver();
   if (key) drawSyncQr(remoteLinkForKey(key));
   else {
     const wrap = document.getElementById('settings-sync-qr-wrap');
@@ -5469,6 +5642,8 @@ function renderRemoteControls() {
   const stop = document.getElementById('btn-remote-radio-stop');
   if (play) play.classList.toggle('is-active', state.radioPlaying === true);
   if (stop) stop.classList.toggle('is-active', state.radioPlaying === false);
+  const unlockNote = document.getElementById('remote-radio-unlock');
+  if (unlockNote) unlockNote.hidden = !state.radioNeedsTap;
   const count = document.getElementById('remote-dismissed-count');
   if (count) {
     const n = dismissedCount();
@@ -5527,6 +5702,12 @@ function initSyncSettings() {
       useExistingSyncKey(input && input.value);
     });
   }
+  const wallToggle = document.getElementById('wall-receiver-toggle');
+  if (wallToggle) {
+    wallToggle.addEventListener('change', () => {
+      setWallReceiver(Boolean(wallToggle.checked));
+    });
+  }
 }
 
 function initHubSync() {
@@ -5536,24 +5717,28 @@ function initHubSync() {
   initSyncSettings();
   renderRemoteControls();
   renderSyncSettings();
+  bindWallAudioUnlock();
+  if (isRemoteView() || !isWallReceiver()) silenceLocalMedia();
   if (getSyncKey()) {
     startSyncConnection();
     startSyncPoll();
-    if (!isRemoteView()) startStateHeartbeat();
+    if (isWallReceiver()) startStateHeartbeat();
   }
   window.addEventListener('hashchange', () => {
     consumeHashSyncKey();
     renderRemoteControls();
     renderSyncSettings();
-    if (isRemoteView()) stopStateHeartbeat();
-    else if (getSyncKey()) {
+    if (isRemoteView() || !isWallReceiver()) {
+      silenceLocalMedia();
+      stopStateHeartbeat();
+    } else if (getSyncKey()) {
       startSyncPoll();
       startStateHeartbeat();
     }
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
-    if (isRemoteView() || !getSyncKey()) return;
+    if (!isWallReceiver() || !getSyncKey()) return;
     publishTabletState(true);
   });
 }
@@ -5568,6 +5753,21 @@ function attachTestHook() {
     enterSleep,
     wakeFromSleep,
     isRemoteView,
+    isWallReceiver,
+    setWallReceiver,
+    shouldPlayLocalMedia,
+    silenceLocalMedia,
+    unlockRadioAudio,
+    playRadio,
+    startRadioSource,
+    playChefClip,
+    playChefAnnouncement,
+    openDailyWordVideo,
+    handleRemoteCommand,
+    getRadioNeedsTap: () => Boolean(radioNeedsTap),
+    getRadioUnlocked: () => Boolean(radioUnlocked),
+    markRadioNeedsTap,
+    clearRadioNeedsTap,
     getSyncKey,
     enableSyncAndGenerateKey,
     useExistingSyncKey,
@@ -5748,6 +5948,10 @@ function attachTestHook() {
       presenceEnabled,
       presenceStatus,
       isRemote: isRemoteView(),
+      isWallReceiver: isWallReceiver(),
+      radioNeedsTap: Boolean(radioNeedsTap),
+      radioUnlocked: Boolean(radioUnlocked),
+      radioPaused: (() => { const a = document.getElementById('hub-radio'); return !a || a.paused; })(),
       syncStatus,
       syncKeyPresent: Boolean(getSyncKey()),
       dismissedCount: dismissedCount(),
@@ -6027,6 +6231,7 @@ function attachDailyCaptionTracks(video, entry) {
 }
 
 async function openDailyWordVideo() {
+  if (!shouldPlayLocalMedia()) return;
   const overlay = document.getElementById('daily-video-overlay');
   const video = document.getElementById('daily-video');
   const caption = document.getElementById('daily-video-caption');
@@ -6281,6 +6486,7 @@ function stopChefAudio(options = {}) {
 }
 
 function playChefClip(clip, options = {}) {
+  if (!shouldPlayLocalMedia()) return lastChefClip;
   const url = chefClipUrl(clip);
   lastChefClip = { clip, url, at: Date.now() };
   if (options.highlightSlot) highlightedMeal = options.highlightSlot;

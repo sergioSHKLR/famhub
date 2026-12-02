@@ -135,7 +135,7 @@
               <span class="sync-dot" aria-hidden="true"></span>
               <span id="sync-label">Waiting for sync</span>
             </span>
-            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v21</span>
+            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v22</span>
           </div>
           <div class="controls">
             <div class="hub-menu" id="art-menu-wrap">
@@ -322,7 +322,7 @@
       <div class="settings-body">
         <section class="settings-section" id="settings-version-section">
           <h4>App Version &amp; Update</h4>
-          <div id="settings-app-version" class="settings-version">Famhub v21</div>
+          <div id="settings-app-version" class="settings-version">Famhub v22</div>
           <button type="button" id="btn-app-update">Refresh / Update App</button>
         </section>
         <section class="settings-section" id="settings-presence-section">
@@ -342,6 +342,10 @@
             <span id="settings-sync-status" class="settings-sync-status">Off</span>
             <code id="settings-sync-key" class="settings-sync-key">No key</code>
           </div>
+          <label class="settings-toggle settings-sync-wall" for="wall-receiver-toggle">
+            <input type="checkbox" id="wall-receiver-toggle" />
+            <span>Wall Display (receive remote commands)</span>
+          </label>
           <div class="settings-sync-actions">
             <button type="button" id="btn-sync-enable">Enable Sync &amp; Generate Key</button>
             <button type="button" id="btn-sync-copy-key">Copy Key</button>
@@ -460,6 +464,7 @@
           <button type="button" id="btn-remote-radio-stop" class="remote-btn">Stop</button>
         </div>
         <div id="remote-station-grid" class="remote-grid"></div>
+        <p id="remote-radio-unlock" class="remote-radio-unlock" hidden>Tap the tablet screen once to unlock audio.</p>
       </section>
       <section class="remote-section">
         <h2>Daily Word</h2>
@@ -490,6 +495,7 @@
   <div id="chef-toast" class="chef-toast" hidden role="status" aria-live="polite"></div>
   <audio id="chef-audio" preload="auto"></audio>
   <audio id="hub-radio" preload="none"></audio>
+  <div id="radio-tap-prompt" class="radio-tap-prompt" hidden>Tap anywhere to enable tablet audio</div>
 
   <script src="qr-encode.js"></script>
   <script src="app.js"></script>

@@ -3116,3 +3116,36 @@ html.is-remote #remote-root[hidden] {
   .remote-root { padding: 14px 14px calc(18px + env(safe-area-inset-bottom)); }
   .remote-grid { grid-template-columns: 1fr 1fr; }
 }
+
+.settings-sync-wall {
+  width: 100%;
+  margin: 8px 0 2px;
+}
+.radio-tap-prompt {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 24px;
+  z-index: 2400;
+  background: rgba(16, 18, 28, 0.94);
+  color: #f4efe4;
+  border: 1px solid rgba(232, 195, 106, 0.5);
+  border-radius: 14px;
+  padding: 14px 18px;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+html.is-remote .radio-tap-prompt,
+body.is-remote .radio-tap-prompt {
+  display: none !important;
+}
+.remote-radio-unlock {
+  margin: 8px 0 0;
+  font-size: 0.88rem;
+  color: #e0b25a;
+  font-weight: 600;
+}
