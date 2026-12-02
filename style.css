@@ -2843,3 +2843,276 @@ body.menu-view-active .rain-heads-up {
     gap: 6px 10px;
   }
 }
+
+
+/* Sync & Remote Control */
+.settings-sync-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.settings-sync-status {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.settings-sync-status.is-on { color: #7dce9a; }
+.settings-sync-status.is-wait { color: #e0b25a; }
+.settings-sync-key {
+  font-size: 0.78rem;
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 55%;
+}
+.settings-sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.settings-sync-actions button,
+.settings-sync-paste button,
+#btn-sync-enable,
+#btn-sync-copy-key,
+#btn-sync-copy-link,
+#btn-sync-reset,
+#btn-sync-use-key {
+  font-size: 0.82rem;
+}
+.settings-sync-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.settings-sync-paste {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.settings-sync-paste input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 0.86rem;
+}
+.settings-sync-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+.settings-sync-qr-wrap[hidden] { display: none; }
+.sync-qr-canvas {
+  width: 168px;
+  height: 168px;
+  max-width: 100%;
+  background: #fff;
+  border-radius: 12px;
+  padding: 0;
+}
+.settings-sync-qr-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Phone Remote Control */
+#remote-root { display: none; }
+html.is-remote,
+html.is-remote body,
+body.is-remote {
+  background: #0c1016;
+  color: #f3f6fb;
+  overflow: auto;
+  min-height: 100dvh;
+}
+html.is-remote #hub-stage,
+html.is-remote #slideshow-root,
+html.is-remote #backdrop-overlay,
+html.is-remote #sleep-overlay,
+html.is-remote #settings-overlay,
+html.is-remote #daily-video-overlay,
+html.is-remote #timer-overlay,
+html.is-remote #event-modal,
+html.is-remote #menu-modal,
+html.is-remote #chef-toast,
+html.is-remote .menu-chef-stage,
+html.is-remote #local-photo-input,
+html.is-remote #local-audio-input {
+  display: none !important;
+}
+html.is-remote #remote-root,
+html.is-remote #remote-root[hidden] {
+  display: flex !important;
+}
+.remote-root {
+  flex-direction: column;
+  width: 100%;
+  min-height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+  gap: 16px;
+  box-sizing: border-box;
+}
+.remote-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.remote-head-main h1 {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+  letter-spacing: 0.02em;
+}
+.remote-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #c4ccd8;
+}
+.remote-status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #6b7380;
+  box-shadow: 0 0 0 4px rgba(107, 115, 128, 0.18);
+}
+.remote-status.is-online .remote-status-dot {
+  background: #5bd38a;
+  box-shadow: 0 0 0 4px rgba(91, 211, 138, 0.18);
+}
+.remote-status.is-sleeping .remote-status-dot {
+  background: #7aa2ff;
+  box-shadow: 0 0 0 4px rgba(122, 162, 255, 0.18);
+}
+.remote-status.is-offline .remote-status-dot {
+  background: #8a919c;
+}
+.remote-link {
+  appearance: none;
+  background: transparent;
+  color: #9ec1ff;
+  border: 1px solid rgba(158, 193, 255, 0.35);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.remote-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+}
+.remote-section h2 {
+  margin: 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9aa3b0;
+}
+.remote-row {
+  display: flex;
+  gap: 8px;
+}
+.remote-btn,
+.remote-chip {
+  appearance: none;
+  flex: 1 1 0;
+  min-height: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3f6fb;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 10px 12px;
+}
+.remote-btn:active,
+.remote-chip:active { transform: scale(0.98); }
+.remote-btn.is-active,
+.remote-chip.is-active {
+  background: #e8c37a;
+  color: #1b1408;
+  border-color: #e8c37a;
+}
+.remote-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.remote-chip { min-height: 44px; font-size: 0.88rem; font-weight: 600; }
+.remote-note {
+  margin: 0;
+  color: #c4ccd8;
+  font-size: 0.92rem;
+}
+.remote-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 16px;
+}
+.remote-pair[hidden],
+.remote-controls[hidden] { display: none; }
+.remote-pair h2 { margin: 0; font-size: 1.1rem; }
+.remote-pair p { margin: 0; color: #c4ccd8; line-height: 1.45; }
+.remote-pair-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.remote-pair-form input {
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  padding: 0 14px;
+  font: inherit;
+}
+.remote-pair-form button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: #e8c37a;
+  color: #1b1408;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (max-width: 420px) {
+  .remote-root { padding: 14px 14px calc(18px + env(safe-area-inset-bottom)); }
+  .remote-grid { grid-template-columns: 1fr 1fr; }
+}

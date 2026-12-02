@@ -1,7 +1,16 @@
-const APP_VERSION = 'v20';
+const APP_VERSION = 'v21';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
+const FIREBASE_DB_URL = 'https://famhub-shklr-sync-default-rtdb.firebaseio.com';
+const SYNC_KEY_STORAGE = 'famhub_sync_key';
+const DISMISSED_STORAGE = 'famhub_dismissed';
+const LAST_CMD_STORAGE = 'famhub_last_cmd_id';
+const SYNC_KEY_LEN = 24;
+const REMOTE_APP_ORIGIN = 'https://sergioshklr.github.io/famhub';
+const SYNC_CMD_MAX_AGE_MS = 60 * 1000;
+const SYNC_STATE_HEARTBEAT_MS = 6000;
+const SYNC_ONLINE_MS = 25000;
 const DAILY_VIDEO_CACHE_LEGACY = ['famhub-daily-video-v1'];
 const DAILY_CC_KEY = 'hub_daily_cc';
 const DAILY_CC_MODES = ['en', 'pt', 'off'];
@@ -502,6 +511,33 @@ let localPhotosReady = false;
 let localPhotosReadyResolve;
 const localPhotosReadyPromise = new Promise((resolve) => { localPhotosReadyResolve = resolve; });
 let artTheme = localStorage.getItem(ART_THEME_KEY) || 'all';
+let dismissedMap = {};
+try {
+  const raw = JSON.parse(localStorage.getItem(DISMISSED_STORAGE) || '{}');
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) dismissedMap = raw;
+} catch (err) { dismissedMap = {}; }
+let syncKey = '';
+try { syncKey = String(localStorage.getItem(SYNC_KEY_STORAGE) || '').trim(); } catch (err) { syncKey = ''; }
+let syncStatus = 'off';
+let syncEventSource = null;
+let syncReconnectTimer = null;
+let syncStateTimer = null;
+let lastHandledCmdId = '';
+try { lastHandledCmdId = String(localStorage.getItem(LAST_CMD_STORAGE) || ''); } catch (err) { lastHandledCmdId = ''; }
+let remoteTabletState = null;
+let syncApplyingRemote = false;
+let hubSyncReady = false;
+let lastRoomEvents = [];
+let syncPollTimer = null;
+let lastSyncWriteError = null;
+let lastPublishAt = 0;
+let lastPublishState = null;
+let lastCommandLog = [];
+let publishTail = Promise.resolve();
+let publishGen = 0;
+let pollInFlight = false;
+let lastPollAt = 0;
+let lastPollError = null;
 let slideHoldTimer = null;
 let routines = [];
 let dataUpdatedAt = '';
@@ -856,6 +892,7 @@ function renderEvents() {
   const list = document.getElementById('calendar-list');
   list.innerHTML = '';
   events.forEach(ev => {
+    if (isItemDismissed('event', ev.id)) return;
     const li = document.createElement('li');
     li.className = 'cal-item';
     applyItemColor(li, ev.color);
@@ -871,11 +908,10 @@ function renderEvents() {
 
     const btn = document.createElement('button');
     btn.className = 'delete-btn';
-    btn.setAttribute('aria-label', 'Delete Event');
+    btn.setAttribute('aria-label', 'Dismiss event');
     btn.textContent = '✕';
     btn.onclick = () => {
-      events = events.filter(item => item.id !== ev.id);
-      saveEvents();
+      dismissItem(dismissKey('event', ev.id));
     };
 
     li.append(body, btn);
@@ -894,6 +930,7 @@ function renderTasks() {
   const list = document.getElementById('task-list');
   list.innerHTML = '';
   tasks.forEach(task => {
+    if (isItemDismissed('task', task.id)) return;
     const li = document.createElement('li');
     li.className = `task-item ${task.done ? 'done' : ''}`;
     applyItemColor(li, task.color);
@@ -907,12 +944,11 @@ function renderTasks() {
 
     const btn = document.createElement('button');
     btn.className = 'delete-btn';
-    btn.setAttribute('aria-label', 'Delete Task');
+    btn.setAttribute('aria-label', 'Dismiss task');
     btn.textContent = '✕';
     btn.onclick = (e) => {
       e.stopPropagation();
-      tasks = tasks.filter(t => t.id !== task.id);
-      saveTasks();
+      dismissItem(dismissKey('task', task.id));
     };
 
     li.append(label, btn);
@@ -965,8 +1001,8 @@ function renderOverview() {
   if (!list) return;
   list.innerHTML = '';
 
-  const upcoming = events.filter(ev => inNext14Days(ev.date));
-  const openTasks = tasks.filter(task => !task.done);
+  const upcoming = events.filter(ev => !isItemDismissed('event', ev.id) && inNext14Days(ev.date));
+  const openTasks = tasks.filter(task => !isItemDismissed('task', task.id) && !task.done);
   const billCount = upcoming.filter(ev => normColor(ev.color) === BILL_COLOR).length;
   const paydayCount = upcoming.filter(ev => normColor(ev.color) === MONEY_COLOR).length;
   const healthCount = upcoming.filter(ev => normColor(ev.color) === HEALTH_COLOR).length;
@@ -2030,7 +2066,7 @@ function startOfWeekSunday(ymd) {
 }
 
 function eventsOn(ymd) {
-  return events.filter((ev) => ev.date === ymd).slice().sort((a, b) => eventSortKey(a).localeCompare(eventSortKey(b)));
+  return events.filter((ev) => ev.date === ymd && !isItemDismissed('event', ev.id)).slice().sort((a, b) => eventSortKey(a).localeCompare(eventSortKey(b)));
 }
 
 function formatCalendarHeading(ymd, view) {
@@ -2440,6 +2476,7 @@ function setRadioStatus(status, detail) {
     btn.setAttribute('aria-pressed', live ? 'true' : 'false');
   }
   if (playBtn) playBtn.textContent = (status === 'playing' || status === 'buffering') ? 'Pause' : 'Play';
+  schedulePublishTabletState();
 }
 
 function clearRadioStall() {
@@ -3951,10 +3988,13 @@ function setArtTheme(theme, options = {}) {
   const next = isValidArtTheme(theme) ? theme : 'all';
   artTheme = next;
   localStorage.setItem(ART_THEME_KEY, next);
-  if (fresh) setPhoto(pickFreshPhotoIndex());
-  else if (photoList().length) setPhoto(photoIdx);
+  try {
+    if (fresh) setPhoto(pickFreshPhotoIndex());
+    else if (photoList().length) setPhoto(photoIdx);
+  } catch (err) { /* theme still changed */ }
   renderArtMenu();
   if (enterArt) setArtMode(true);
+  else schedulePublishTabletState();
 }
 
 function renderArtMenu() {
@@ -4257,6 +4297,7 @@ function setArtMode(on) {
   }
   renderArtMenu();
   notePresenceActivity();
+  schedulePublishTabletState();
 }
 
 function toggleArtMode() {
@@ -4281,6 +4322,7 @@ function enterSleep() {
   // and kill the camera behind the black sleep overlay.
   if (!presenceEnabled) releaseWakeLock();
   setPresenceStatus(presenceEnabled ? 'sleep' : presenceStatus);
+  schedulePublishTabletState();
 }
 
 function wakeFromSleep() {
@@ -4292,6 +4334,7 @@ function wakeFromSleep() {
   notePresenceActivity();
   if (presenceEnabled) requestWakeLock();
   setPresenceStatus(presenceEnabled ? 'on' : 'off');
+  schedulePublishTabletState();
 }
 
 function notePresenceActivity() {
@@ -4732,6 +4775,789 @@ function initArtAndPresence() {
   }
 }
 
+
+// --- Instant Sync + Phone Remote Control (Firebase Realtime Database REST + SSE) ---
+function isRemoteView() {
+  try {
+    const hash = String(location.hash || '');
+    return hash === '#remote' || hash.startsWith('#remote&') || hash.startsWith('#remote?') || hash.startsWith('#remote/');
+  } catch (err) {
+    return false;
+  }
+}
+
+function parseHubHash() {
+  const raw = String(location.hash || '').replace(/^#/, '');
+  const flags = new Set();
+  const params = {};
+  raw.split('&').forEach((part) => {
+    if (!part) return;
+    const eq = part.indexOf('=');
+    if (eq === -1) {
+      flags.add(part);
+      return;
+    }
+    const key = part.slice(0, eq);
+    let value = part.slice(eq + 1);
+    try { value = decodeURIComponent(value); } catch (err) { /* keep raw */ }
+    params[key] = value;
+  });
+  return {
+    isRemote: flags.has('remote') || raw === 'remote' || raw.startsWith('remote&') || raw.startsWith('remote?'),
+    key: String(params.key || '').trim()
+  };
+}
+
+function generateSyncKey() {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const bytes = new Uint8Array(SYNC_KEY_LEN);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  return Array.from(bytes, (b) => alphabet[b % 64]).join('');
+}
+
+function isValidSyncKey(key) {
+  return typeof key === 'string' && key.length >= 16 && /^[A-Za-z0-9_-]+$/.test(key);
+}
+
+function getSyncKey() {
+  return isValidSyncKey(syncKey) ? syncKey : '';
+}
+
+function persistSyncKey(next) {
+  syncKey = isValidSyncKey(next) ? next : '';
+  try {
+    if (syncKey) localStorage.setItem(SYNC_KEY_STORAGE, syncKey);
+    else localStorage.removeItem(SYNC_KEY_STORAGE);
+  } catch (err) { /* ignore */ }
+}
+
+function maskSyncKey(key) {
+  const value = String(key || '');
+  if (value.length < 8) return value ? '••••' : 'No key';
+  return `${value.slice(0, 4)}••••${value.slice(-4)}`;
+}
+
+function remoteLinkForKey(key) {
+  return `${REMOTE_APP_ORIGIN}/#remote&key=${encodeURIComponent(key)}`;
+}
+
+function consumeHashSyncKey() {
+  const parsed = parseHubHash();
+  if (isValidSyncKey(parsed.key)) persistSyncKey(parsed.key);
+  if (parsed.key) {
+    const nextHash = parsed.isRemote || isRemoteView() ? '#remote' : '';
+    try { history.replaceState(null, '', `${location.pathname}${location.search}${nextHash}`); } catch (err) { /* ignore */ }
+  }
+  return parsed.isRemote || isRemoteView();
+}
+
+function dismissKey(kind, id) {
+  return `${kind}:${id}`;
+}
+
+function isItemDismissed(kind, id) {
+  const key = dismissKey(kind, id);
+  return Boolean(dismissedMap && dismissedMap[key]);
+}
+
+function persistDismissedMap() {
+  try { localStorage.setItem(DISMISSED_STORAGE, JSON.stringify(dismissedMap || {})); } catch (err) { /* ignore */ }
+}
+
+function dismissedCount() {
+  return Object.keys(dismissedMap || {}).filter((key) => dismissedMap[key]).length;
+}
+
+function rerenderDismissedViews() {
+  renderTasks();
+  renderEvents();
+  renderOverview();
+  if (typeof renderCalendarFlyout === 'function') renderCalendarFlyout();
+  renderRemoteControls();
+  renderSyncSettings();
+}
+
+function applyDismissedMap(incoming, merge) {
+  if (incoming == null && !merge) {
+    dismissedMap = {};
+  } else if (incoming && typeof incoming === 'object' && !Array.isArray(incoming)) {
+    if (!merge) dismissedMap = {};
+    Object.keys(incoming).forEach((key) => {
+      const value = incoming[key];
+      if (value == null || value === false || value === 0) delete dismissedMap[key];
+      else dismissedMap[key] = Number(value) || Date.now();
+    });
+  }
+  persistDismissedMap();
+  rerenderDismissedViews();
+}
+
+function roomUrl(path) {
+  const key = getSyncKey();
+  if (!key) return '';
+  const suffix = path ? `/${path.replace(/^\//, '')}` : '';
+  return `${FIREBASE_DB_URL}/rooms/${encodeURIComponent(key)}${suffix}.json`;
+}
+
+async function rtdbWrite(method, path, body) {
+  let url = roomUrl(path);
+  if (!url) return null;
+  const sep = url.includes('?') ? '&' : '?';
+  url = `${url}${sep}print=silent`;
+  // XHR uses a separate socket path from EventSource/fetch, so a live SSE
+  // stream on the same host cannot stall tablet state publishes.
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.timeout = 3000;
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        lastSyncWriteError = null;
+        resolve(null);
+      } else {
+        const err = new Error(`RTDB ${method} failed: ${xhr.status} ${xhr.responseText || ''}`);
+        lastSyncWriteError = err.message;
+        console.warn('Famhub RTDB write failed', method, path, err);
+        reject(err);
+      }
+    };
+    xhr.ontimeout = () => {
+      const err = new Error(`RTDB ${method} timed out`);
+      lastSyncWriteError = err.message;
+      console.warn('Famhub RTDB write failed', method, path, err);
+      reject(err);
+    };
+    xhr.onerror = () => {
+      const err = new Error(`RTDB ${method} network error`);
+      lastSyncWriteError = err.message;
+      console.warn('Famhub RTDB write failed', method, path, err);
+      reject(err);
+    };
+    xhr.send(method === 'DELETE' ? null : JSON.stringify(body));
+  });
+}
+
+function schedulePublishTabletState() {
+  if (!hubSyncReady || isRemoteView() || !getSyncKey() || syncApplyingRemote) return;
+  if (schedulePublishTabletState.timer) clearTimeout(schedulePublishTabletState.timer);
+  schedulePublishTabletState.timer = setTimeout(() => {
+    schedulePublishTabletState.timer = null;
+    publishTabletState();
+  }, 80);
+}
+
+function currentTabletState() {
+  const radio = typeof radioEl === 'function' ? radioEl() : document.getElementById('hub-radio');
+  const playing = Boolean(radio && !radio.paused && (radioStatus === 'playing' || radioStatus === 'buffering'));
+  return {
+    artMode: Boolean(isArtMode),
+    artTheme,
+    radioPlaying: playing,
+    radioStation: radioStationId,
+    isSleeping: Boolean(isSleeping),
+    version: APP_VERSION,
+    updatedAt: Date.now()
+  };
+}
+
+async function publishTabletState(force) {
+  if (isRemoteView() || !getSyncKey()) {
+    lastSyncWriteError = `skipped: remote=${isRemoteView()} key=${Boolean(getSyncKey())} force=${Boolean(force)}`;
+    return null;
+  }
+  if (schedulePublishTabletState.timer) {
+    clearTimeout(schedulePublishTabletState.timer);
+    schedulePublishTabletState.timer = null;
+  }
+  const gen = ++publishGen;
+  const job = publishTail.then(
+    () => writeLatestTabletState(gen),
+    () => writeLatestTabletState(gen)
+  );
+  publishTail = job.then(() => undefined, () => undefined);
+  return job;
+}
+
+async function writeLatestTabletState(gen) {
+  if (isRemoteView() || !getSyncKey()) return null;
+  if (gen !== publishGen) return lastPublishState;
+  const state = currentTabletState();
+  remoteTabletState = state;
+  await rtdbWrite('PUT', 'state', state);
+  lastPublishAt = Date.now();
+  lastPublishState = state;
+  lastSyncWriteError = null;
+  return state;
+}
+
+function startStateHeartbeat() {
+  stopStateHeartbeat();
+  if (isRemoteView() || !getSyncKey()) return;
+  publishTabletState();
+  syncStateTimer = setInterval(() => { publishTabletState(); }, SYNC_STATE_HEARTBEAT_MS);
+}
+
+function stopStateHeartbeat() {
+  if (syncStateTimer) {
+    clearInterval(syncStateTimer);
+    syncStateTimer = null;
+  }
+}
+
+function setSyncConnectionStatus(next) {
+  if (syncStatus === next) {
+    renderSyncSettings();
+    return;
+  }
+  syncStatus = next;
+  renderSyncSettings();
+  renderRemoteControls();
+}
+
+function stopSyncConnection(options = {}) {
+  if (!options.keepPoll) stopSyncPoll();
+  if (syncReconnectTimer) {
+    clearTimeout(syncReconnectTimer);
+    syncReconnectTimer = null;
+  }
+  if (syncEventSource) {
+    try { syncEventSource.close(); } catch (err) { /* ignore */ }
+    syncEventSource = null;
+  }
+}
+
+
+function stopSyncPoll() {
+  if (syncPollTimer) {
+    clearInterval(syncPollTimer);
+    syncPollTimer = null;
+  }
+}
+
+async function pollRoomSnapshot() {
+  if (!getSyncKey() || pollInFlight) return null;
+  pollInFlight = true;
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (err) { /* ignore */ } }, 2500) : null;
+  try {
+    // Distinguish this one-shot GET from the EventSource URL so the poll
+    // cannot hijack or stall behind the long-lived SSE connection.
+    const base = roomUrl();
+    if (!base) return null;
+    const url = `${base}${base.includes('?') ? '&' : '?'}print=pretty&ts=${Date.now()}`;
+    const res = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    lastPollAt = Date.now();
+    if (!res.ok) return null;
+    const room = await res.json();
+    if (room && typeof room === 'object') {
+      if (isRemoteView() && room.state) applyRemoteTabletState(room.state);
+      if (room.dismissed && typeof room.dismissed === 'object') applyDismissedMap(room.dismissed, true);
+      // Never await command handling here: a publish inside handleRemoteCommand
+      // must not deadlock the poll or exhaust the host connection pool.
+      if (!isRemoteView() && room.cmd) handleRemoteCommand(room.cmd);
+    }
+    lastPollError = null;
+    return room;
+  } catch (err) {
+    lastPollError = err && err.message ? err.message : String(err);
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+    pollInFlight = false;
+  }
+}
+
+function startSyncPoll() {
+  stopSyncPoll();
+  if (!getSyncKey()) return;
+  pollRoomSnapshot().catch(() => {});
+  syncPollTimer = setInterval(() => { pollRoomSnapshot().catch(() => {}); }, 800);
+}
+
+function startSyncConnection() {
+  stopSyncConnection({ keepPoll: true });
+  if (!getSyncKey()) {
+    setSyncConnectionStatus('off');
+    return;
+  }
+  const url = roomUrl();
+  if (!url || typeof EventSource !== 'function') {
+    setSyncConnectionStatus('off');
+    return;
+  }
+  setSyncConnectionStatus(syncStatus === 'connected' ? 'connected' : 'reconnecting');
+  if (!syncPollTimer) startSyncPoll();
+  const source = new EventSource(url);
+  syncEventSource = source;
+  const onEvent = (isPatch) => (event) => {
+    let payload = null;
+    try { payload = JSON.parse(event.data); } catch (err) { return; }
+    setSyncConnectionStatus('connected');
+    handleRoomEvent(payload && payload.path, payload && payload.data, isPatch);
+  };
+  source.addEventListener('put', onEvent(false));
+  source.addEventListener('patch', onEvent(true));
+  source.addEventListener('message', onEvent(false));
+  source.onerror = () => {
+    if (!getSyncKey()) return;
+    setSyncConnectionStatus('reconnecting');
+    if (source.readyState === EventSource.CLOSED) {
+      if (syncReconnectTimer) clearTimeout(syncReconnectTimer);
+      syncReconnectTimer = setTimeout(() => {
+        syncReconnectTimer = null;
+        if (getSyncKey()) startSyncConnection();
+      }, 1500);
+    }
+  };
+}
+
+function assignPath(target, path, value) {
+  if (!path || path === '/') return value;
+  const parts = path.split('/').filter(Boolean);
+  const root = (target && typeof target === 'object') ? { ...target } : {};
+  let cursor = root;
+  parts.forEach((part, index) => {
+    if (index === parts.length - 1) {
+      if (value == null) delete cursor[part];
+      else cursor[part] = value;
+    } else {
+      const next = (cursor[part] && typeof cursor[part] === 'object') ? { ...cursor[part] } : {};
+      cursor[part] = next;
+      cursor = next;
+    }
+  });
+  return root;
+}
+
+function handleRoomEvent(path, data, isPatch) {
+  let p = !path || path === '/' ? '/' : String(path);
+  if (p !== '/' && p.charAt(0) !== '/') p = `/${p}`;
+  lastRoomEvents.push({ path: p, isPatch: Boolean(isPatch), at: Date.now(), keys: data && typeof data === 'object' ? Object.keys(data) : data, artTheme: data && data.artTheme, cmdType: data && data.type, cmdTheme: data && data.payload && data.payload.theme });
+  if (lastRoomEvents.length > 30) lastRoomEvents.shift();
+  if (p === '/') {
+    if (isPatch && data && typeof data === 'object') {
+      if ('dismissed' in data) applyDismissedMap(data.dismissed, true);
+      if ('state' in data) applyRemoteTabletState(data.state);
+      if ('cmd' in data) handleRemoteCommand(data.cmd);
+    } else {
+      const room = data && typeof data === 'object' ? data : {};
+      if (room.dismissed && typeof room.dismissed === 'object' && Object.keys(room.dismissed).length) {
+        applyDismissedMap(room.dismissed, false);
+      } else if (dismissedCount()) {
+        rtdbWrite('PUT', 'dismissed', dismissedMap).catch(() => {});
+      } else {
+        applyDismissedMap({}, false);
+      }
+      applyRemoteTabletState(room.state || null);
+      handleRemoteCommand(room.cmd || null);
+    }
+    return;
+  }
+  if (p === '/dismissed') {
+    applyDismissedMap(data || {}, false);
+    return;
+  }
+  if (p.startsWith('/dismissed/')) {
+    const key = p.slice('/dismissed/'.length);
+    if (data == null) {
+      delete dismissedMap[key];
+      persistDismissedMap();
+      rerenderDismissedViews();
+    } else {
+      applyDismissedMap({ [key]: data }, true);
+    }
+    return;
+  }
+  if (p === '/state' || p.startsWith('/state/')) {
+    if (p === '/state') applyRemoteTabletState(data);
+    else applyRemoteTabletState(assignPath(remoteTabletState, p.slice('/state'.length), data));
+    return;
+  }
+  if (p === '/cmd') {
+    handleRemoteCommand(data);
+  }
+}
+
+function applyRemoteTabletState(state) {
+  if (!state || typeof state !== 'object') {
+    if (!remoteTabletState) remoteTabletState = null;
+    renderRemoteControls();
+    return;
+  }
+  const incoming = Number(state.updatedAt) || 0;
+  const current = (remoteTabletState && Number(remoteTabletState.updatedAt)) || 0;
+  // Ignore stale snapshots (a poll started before a newer SSE event must not roll back live UI).
+  if (remoteTabletState && incoming && current && incoming < current) return;
+  remoteTabletState = state;
+  renderRemoteControls();
+}
+
+async function handleRemoteCommand(cmd) {
+  if (isRemoteView()) return;
+  if (!cmd || !cmd.id || !cmd.type) return;
+  if (String(cmd.id) === String(lastHandledCmdId)) return;
+  const ts = Number(cmd.ts) || 0;
+  if (!ts || Date.now() - ts > SYNC_CMD_MAX_AGE_MS) return;
+  lastHandledCmdId = String(cmd.id);
+  try { localStorage.setItem(LAST_CMD_STORAGE, lastHandledCmdId); } catch (err) { /* ignore */ }
+  const payload = cmd.payload || {};
+  syncApplyingRemote = true;
+  try {
+    if (cmd.type === 'art_mode') {
+      setArtMode(Boolean(payload.enabled));
+    } else if (cmd.type === 'art_theme') {
+      setArtTheme(payload.theme, { enterArt: true, fresh: true });
+    } else if (cmd.type === 'radio') {
+      if (payload.action === 'stop') stopRadio();
+      else if (payload.action === 'station' && payload.station) selectRadioStation(payload.station);
+      else playRadio();
+    } else if (cmd.type === 'daily_word') {
+      if (payload.action === 'close') closeDailyWordVideo();
+      else await openDailyWordVideo();
+    } else if (cmd.type === 'sleep') {
+      if (payload.sleeping) enterSleep();
+      else wakeFromSleep();
+    } else if (cmd.type === 'refresh') {
+      if (payload.action === 'update') await refreshAppUpdate({ reload: true });
+      else await loadRemoteData();
+    }
+  } catch (err) {
+    console.warn('Famhub remote command failed', cmd.type, err);
+  } finally {
+    syncApplyingRemote = false;
+    const entry = { type: cmd.type, theme: artTheme, artMode: Boolean(isArtMode), at: Date.now() };
+    try {
+      await publishTabletState(true);
+      entry.published = true;
+      entry.lastPublishAt = lastPublishAt;
+      entry.publishTheme = lastPublishState && lastPublishState.artTheme;
+    } catch (err) {
+      entry.published = false;
+      entry.error = err && err.message ? err.message : String(err);
+    }
+    lastCommandLog.push(entry);
+    if (lastCommandLog.length > 20) lastCommandLog.shift();
+  }
+}
+
+async function sendRemoteCommand(type, payload) {
+  if (!getSyncKey()) throw new Error('No sync key');
+  const cmd = {
+    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    type,
+    payload: payload || {},
+    ts: Date.now()
+  };
+  await rtdbWrite('PUT', 'cmd', cmd);
+  return cmd;
+}
+
+async function dismissItem(key) {
+  if (!key) return dismissedMap;
+  dismissedMap[key] = Date.now();
+  persistDismissedMap();
+  rerenderDismissedViews();
+  if (getSyncKey()) {
+    try { await rtdbWrite('PUT', `dismissed/${encodeURIComponent(key)}`, dismissedMap[key]); } catch (err) { /* retry on next connect snapshot */ }
+  }
+  return dismissedMap;
+}
+
+async function restoreAllDismissed() {
+  dismissedMap = {};
+  persistDismissedMap();
+  rerenderDismissedViews();
+  if (getSyncKey()) {
+    try { await rtdbWrite('PUT', 'dismissed', null); } catch (err) { /* ignore */ }
+  }
+  return dismissedMap;
+}
+
+function syncStatusLabel() {
+  if (!getSyncKey()) return 'Off';
+  if (syncStatus === 'connected') return 'Connected';
+  if (syncStatus === 'reconnecting') return 'Reconnecting';
+  return 'Off';
+}
+
+function drawSyncQr(text) {
+  const canvas = document.getElementById('sync-qr-canvas');
+  const wrap = document.getElementById('settings-sync-qr-wrap');
+  if (!canvas || !wrap) return false;
+  if (!text || typeof qrcode !== 'function') {
+    wrap.hidden = true;
+    return false;
+  }
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    const n = qr.getModuleCount();
+    const pad = 2;
+    const scale = Math.max(3, Math.floor(168 / (n + pad * 2)));
+    const size = (n + pad * 2) * scale;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#111111';
+    for (let r = 0; r < n; r += 1) {
+      for (let c = 0; c < n; c += 1) {
+        if (qr.isDark(r, c)) ctx.fillRect((c + pad) * scale, (r + pad) * scale, scale, scale);
+      }
+    }
+    wrap.hidden = false;
+    return n > 0;
+  } catch (err) {
+    wrap.hidden = true;
+    return false;
+  }
+}
+
+function renderSyncSettings() {
+  const status = document.getElementById('settings-sync-status');
+  const keyEl = document.getElementById('settings-sync-key');
+  const enable = document.getElementById('btn-sync-enable');
+  const key = getSyncKey();
+  if (status) {
+    status.textContent = syncStatusLabel();
+    status.classList.toggle('is-on', syncStatus === 'connected');
+    status.classList.toggle('is-wait', syncStatus === 'reconnecting');
+  }
+  if (keyEl) keyEl.textContent = key ? maskSyncKey(key) : 'No key';
+  if (enable) enable.hidden = Boolean(key);
+  if (key) drawSyncQr(remoteLinkForKey(key));
+  else {
+    const wrap = document.getElementById('settings-sync-qr-wrap');
+    if (wrap) wrap.hidden = true;
+  }
+}
+
+async function enableSyncAndGenerateKey() {
+  if (!getSyncKey()) persistSyncKey(generateSyncKey());
+  renderSyncSettings();
+  startSyncConnection();
+  startSyncPoll();
+  startStateHeartbeat();
+  return getSyncKey();
+}
+
+async function useExistingSyncKey(raw) {
+  const key = String(raw || '').trim();
+  if (!isValidSyncKey(key)) return '';
+  persistSyncKey(key);
+  renderSyncSettings();
+  startSyncConnection();
+  startSyncPoll();
+  if (!isRemoteView()) startStateHeartbeat();
+  renderRemoteControls();
+  return key;
+}
+
+function resetSyncKey() {
+  stopStateHeartbeat();
+  stopSyncConnection();
+  persistSyncKey('');
+  setSyncConnectionStatus('off');
+  renderRemoteControls();
+  renderSyncSettings();
+}
+
+async function copyTextToClipboard(text) {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (err) { /* fall through */ }
+  try {
+    const input = document.createElement('textarea');
+    input.value = text;
+    input.setAttribute('readonly', '');
+    input.style.position = 'fixed';
+    input.style.left = '-9999px';
+    document.body.appendChild(input);
+    input.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(input);
+    return ok;
+  } catch (err) {
+    return false;
+  }
+}
+
+function tabletLiveStatus(state) {
+  const updatedAt = state && Number(state.updatedAt);
+  if (!updatedAt || Date.now() - updatedAt > SYNC_ONLINE_MS) return 'offline';
+  if (state.isSleeping) return 'sleeping';
+  return 'online';
+}
+
+function artThemeList() {
+  const list = THEME_ORDER.slice();
+  if (!list.some((row) => row[0] === 'personal')) list.push(['personal', 'Personal']);
+  return list;
+}
+
+function renderRemoteControls() {
+  const root = document.getElementById('remote-root');
+  if (!root) return;
+  const pair = document.getElementById('remote-pair');
+  const controls = document.getElementById('remote-controls');
+  const status = document.getElementById('remote-status');
+  const statusLabel = document.getElementById('remote-status-label');
+  const remote = isRemoteView();
+  root.hidden = !remote;
+  document.documentElement.classList.toggle('is-remote', remote);
+  document.body.classList.toggle('is-remote', remote);
+  if (!remote) return;
+  const key = getSyncKey();
+  if (pair) pair.hidden = Boolean(key);
+  if (controls) controls.hidden = !key;
+  const state = remoteTabletState || {};
+  const live = key ? tabletLiveStatus(state) : 'offline';
+  if (status) {
+    status.classList.remove('is-online', 'is-sleeping', 'is-offline');
+    status.classList.add(`is-${live}`);
+  }
+  if (statusLabel) {
+    statusLabel.textContent = live === 'online' ? 'Online' : live === 'sleeping' ? 'Sleeping' : 'Offline';
+  }
+  const themeGrid = document.getElementById('remote-theme-grid');
+  if (themeGrid && !themeGrid.childElementCount) {
+    artThemeList().forEach(([id, label]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'remote-chip';
+      btn.dataset.theme = id;
+      btn.textContent = label;
+      btn.addEventListener('click', () => sendRemoteCommand('art_theme', { theme: id }));
+      themeGrid.appendChild(btn);
+    });
+  }
+  if (themeGrid) {
+    themeGrid.querySelectorAll('[data-theme]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.theme === state.artTheme);
+    });
+  }
+  const stationGrid = document.getElementById('remote-station-grid');
+  if (stationGrid && !stationGrid.childElementCount) {
+    RADIO_STATIONS.forEach((station) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'remote-chip';
+      btn.dataset.station = station.id;
+      btn.textContent = station.label;
+      btn.addEventListener('click', () => sendRemoteCommand('radio', { action: 'station', station: station.id }));
+      stationGrid.appendChild(btn);
+    });
+  }
+  if (stationGrid) {
+    stationGrid.querySelectorAll('[data-station]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.station === state.radioStation);
+    });
+  }
+  const artOn = document.getElementById('btn-remote-art-on');
+  const artOff = document.getElementById('btn-remote-art-off');
+  if (artOn) artOn.classList.toggle('is-active', state.artMode === true);
+  if (artOff) artOff.classList.toggle('is-active', state.artMode === false);
+  const play = document.getElementById('btn-remote-radio-play');
+  const stop = document.getElementById('btn-remote-radio-stop');
+  if (play) play.classList.toggle('is-active', state.radioPlaying === true);
+  if (stop) stop.classList.toggle('is-active', state.radioPlaying === false);
+  const count = document.getElementById('remote-dismissed-count');
+  if (count) {
+    const n = dismissedCount();
+    count.textContent = n === 1 ? '1 dismissed item' : `${n} dismissed items`;
+  }
+}
+
+function bindRemoteControls() {
+  const on = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', (e) => { e.preventDefault(); fn(); });
+  };
+  on('btn-remote-wake', () => sendRemoteCommand('sleep', { sleeping: false }));
+  on('btn-remote-sleep', () => sendRemoteCommand('sleep', { sleeping: true }));
+  on('btn-remote-art-on', () => sendRemoteCommand('art_mode', { enabled: true }));
+  on('btn-remote-art-off', () => sendRemoteCommand('art_mode', { enabled: false }));
+  on('btn-remote-radio-play', () => sendRemoteCommand('radio', { action: 'play' }));
+  on('btn-remote-radio-stop', () => sendRemoteCommand('radio', { action: 'stop' }));
+  on('btn-remote-daily-open', () => sendRemoteCommand('daily_word', { action: 'open' }));
+  on('btn-remote-daily-close', () => sendRemoteCommand('daily_word', { action: 'close' }));
+  on('btn-remote-refresh', () => sendRemoteCommand('refresh', { action: 'data' }));
+  on('btn-remote-update', () => sendRemoteCommand('refresh', { action: 'update' }));
+  on('btn-remote-restore', () => restoreAllDismissed());
+  on('btn-remote-dashboard', () => {
+    location.hash = '';
+    location.reload();
+  });
+  const form = document.getElementById('remote-pair-form');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('remote-pair-input');
+      useExistingSyncKey(input && input.value);
+    });
+  }
+}
+
+function initSyncSettings() {
+  const enable = document.getElementById('btn-sync-enable');
+  if (enable) enable.addEventListener('click', (e) => { e.preventDefault(); enableSyncAndGenerateKey(); });
+  const reset = document.getElementById('btn-sync-reset');
+  if (reset) reset.addEventListener('click', (e) => { e.preventDefault(); resetSyncKey(); });
+  const copyKey = document.getElementById('btn-sync-copy-key');
+  if (copyKey) copyKey.addEventListener('click', (e) => { e.preventDefault(); copyTextToClipboard(getSyncKey()); });
+  const copyLink = document.getElementById('btn-sync-copy-link');
+  if (copyLink) copyLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    const key = getSyncKey();
+    if (key) copyTextToClipboard(remoteLinkForKey(key));
+  });
+  const form = document.getElementById('sync-key-form');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('sync-key-input');
+      useExistingSyncKey(input && input.value);
+    });
+  }
+}
+
+function initHubSync() {
+  consumeHashSyncKey();
+  hubSyncReady = true;
+  bindRemoteControls();
+  initSyncSettings();
+  renderRemoteControls();
+  renderSyncSettings();
+  if (getSyncKey()) {
+    startSyncConnection();
+    startSyncPoll();
+    if (!isRemoteView()) startStateHeartbeat();
+  }
+  window.addEventListener('hashchange', () => {
+    consumeHashSyncKey();
+    renderRemoteControls();
+    renderSyncSettings();
+    if (isRemoteView()) stopStateHeartbeat();
+    else if (getSyncKey()) {
+      startSyncPoll();
+      startStateHeartbeat();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (isRemoteView() || !getSyncKey()) return;
+    publishTabletState(true);
+  });
+}
+
 function attachTestHook() {
   try {
     if (!new URLSearchParams(window.location.search).has('hubtest')) return;
@@ -4741,6 +5567,25 @@ function attachTestHook() {
   window.__famhubTest = {
     enterSleep,
     wakeFromSleep,
+    isRemoteView,
+    getSyncKey,
+    enableSyncAndGenerateKey,
+    useExistingSyncKey,
+    resetSyncKey,
+    startSyncConnection,
+    stopSyncConnection,
+    publishTabletState,
+    pollRoomSnapshot,
+    sendRemoteCommand,
+    dismissItem,
+    restoreAllDismissed,
+    dismissedCount,
+    getDismissedMap: () => ({ ...dismissedMap }),
+    getSyncStatus: () => ({ status: syncStatus, label: syncStatusLabel(), key: getSyncKey(), remote: isRemoteView() }),
+    getRemoteTabletState: () => remoteTabletState,
+    getLastRoomEvents: () => lastRoomEvents.slice(),
+    getPublishDebug: () => ({ lastPublishAt, lastSyncWriteError, lastPublishState, lastCommandLog, heartbeatOn: Boolean(syncStateTimer), pollOn: Boolean(syncPollTimer), lastPollAt, lastPollError }),
+    FIREBASE_DB_URL,
     startPresence,
     stopPresence,
     requestWakeLock,
@@ -4902,6 +5747,13 @@ function attachTestHook() {
       dailyVideoOpen: Boolean(document.getElementById('daily-video-overlay') && !document.getElementById('daily-video-overlay').hidden),
       presenceEnabled,
       presenceStatus,
+      isRemote: isRemoteView(),
+      syncStatus,
+      syncKeyPresent: Boolean(getSyncKey()),
+      dismissedCount: dismissedCount(),
+      artMode: Boolean(isArtMode),
+      radioStatus,
+      radioStationId,
       presenceStatusLabel: PRESENCE_STATUS_LABELS[presenceStatus] || PRESENCE_STATUS_LABELS.off,
       presenceVideoMounted: Boolean(presenceVideo && presenceVideo.isConnected),
       wakeLockHeld: Boolean(wakeLockSentinel),
@@ -5334,6 +6186,7 @@ function openSettings() {
   renderAppVersion();
   renderSettingsStorage();
   renderMealSettings();
+  renderSyncSettings();
   const overlay = document.getElementById('settings-overlay');
   const btn = document.getElementById('btn-settings');
   if (overlay) overlay.hidden = false;
@@ -5851,8 +6704,10 @@ updateSyncStatus();
 initInsightPane();
 initClockFlyouts();
 initRadio();
-initDisplayCare();
-initArtAndPresence();
+if (!isRemoteView()) {
+  initDisplayCare();
+  initArtAndPresence();
+}
 initHubMenus();
 initLocalPhotos();
 initMenuEditor();
@@ -5863,9 +6718,10 @@ initDailyWord();
 initSettings();
 initMealAnnouncements();
 initSheetMenuSync();
+initHubSync();
 attachTestHook();
-loadRemoteData();
-setInterval(loadRemoteData, DATA_REFRESH_MS);
+if (!isRemoteView()) loadRemoteData();
+if (!isRemoteView()) setInterval(loadRemoteData, DATA_REFRESH_MS);
 
 // Register Service Worker for Offline PWA Support
 if ('serviceWorker' in navigator) {

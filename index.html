@@ -17,6 +17,15 @@
 </head>
 
 <body>
+  <script>
+    (function () {
+      try {
+        if (/(^#|&)remote(&|$)/.test(location.hash) || String(location.hash || '').indexOf('#remote') === 0) {
+          document.documentElement.classList.add('is-remote');
+        }
+      } catch (err) {}
+    })();
+  </script>
   <div id="slideshow-root" aria-hidden="true">
     <div class="slideshow-layer is-active" id="slideshow-a">
       <div class="slideshow-ambient"></div>
@@ -126,7 +135,7 @@
               <span class="sync-dot" aria-hidden="true"></span>
               <span id="sync-label">Waiting for sync</span>
             </span>
-            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v20</span>
+            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v21</span>
           </div>
           <div class="controls">
             <div class="hub-menu" id="art-menu-wrap">
@@ -313,7 +322,7 @@
       <div class="settings-body">
         <section class="settings-section" id="settings-version-section">
           <h4>App Version &amp; Update</h4>
-          <div id="settings-app-version" class="settings-version">Famhub v20</div>
+          <div id="settings-app-version" class="settings-version">Famhub v21</div>
           <button type="button" id="btn-app-update">Refresh / Update App</button>
         </section>
         <section class="settings-section" id="settings-presence-section">
@@ -324,6 +333,31 @@
               <span id="settings-presence-label">Camera Wake/Sleep</span>
             </button>
             <span id="settings-presence-status" class="settings-presence-status">Off</span>
+          </div>
+        </section>
+
+        <section class="settings-section settings-section-wide" id="settings-sync-section">
+          <h4>Sync &amp; Remote Control</h4>
+          <div class="settings-sync-row">
+            <span id="settings-sync-status" class="settings-sync-status">Off</span>
+            <code id="settings-sync-key" class="settings-sync-key">No key</code>
+          </div>
+          <div class="settings-sync-actions">
+            <button type="button" id="btn-sync-enable">Enable Sync &amp; Generate Key</button>
+            <button type="button" id="btn-sync-copy-key">Copy Key</button>
+            <button type="button" id="btn-sync-copy-link">Copy Remote Link</button>
+            <button type="button" id="btn-sync-reset">Reset Key</button>
+          </div>
+          <form id="sync-key-form" class="settings-sync-form">
+            <label for="sync-key-input">Paste an existing Sync Key</label>
+            <div class="settings-sync-paste">
+              <input type="text" id="sync-key-input" autocomplete="off" spellcheck="false" minlength="16" placeholder="Paste sync key" />
+              <button type="submit" id="btn-sync-use-key">Use Key</button>
+            </div>
+          </form>
+          <div class="settings-sync-qr-wrap" id="settings-sync-qr-wrap" hidden>
+            <canvas id="sync-qr-canvas" class="sync-qr-canvas" width="168" height="168" aria-label="Remote pairing QR code"></canvas>
+            <p class="settings-sync-qr-hint">Scan with your phone to open Famhub Remote, already paired.</p>
           </div>
         </section>
         <section class="settings-section" id="settings-storage-section">
@@ -383,6 +417,73 @@
     </div>
   </div>
 
+
+  <div id="remote-root" class="remote-root" hidden>
+    <header class="remote-head">
+      <div class="remote-head-main">
+        <h1>Famhub Remote</h1>
+        <div id="remote-status" class="remote-status is-offline">
+          <span class="remote-status-dot" aria-hidden="true"></span>
+          <span id="remote-status-label">Offline</span>
+        </div>
+      </div>
+      <button type="button" id="btn-remote-dashboard" class="remote-link">Full Dashboard</button>
+    </header>
+    <div id="remote-pair" class="remote-pair" hidden>
+      <h2>Pair this phone</h2>
+      <p>Scan the QR code in the tablet’s Settings → Sync &amp; Remote Control, or paste the Sync Key below.</p>
+      <form id="remote-pair-form" class="remote-pair-form">
+        <input type="text" id="remote-pair-input" autocomplete="off" spellcheck="false" minlength="16" placeholder="Paste sync key" />
+        <button type="submit">Connect</button>
+      </form>
+    </div>
+    <div id="remote-controls" class="remote-controls" hidden>
+      <section class="remote-section">
+        <h2>Screen</h2>
+        <div class="remote-row">
+          <button type="button" id="btn-remote-wake" class="remote-btn">Wake Screen</button>
+          <button type="button" id="btn-remote-sleep" class="remote-btn">Sleep Screen</button>
+        </div>
+      </section>
+      <section class="remote-section">
+        <h2>Art Mode</h2>
+        <div class="remote-row">
+          <button type="button" id="btn-remote-art-on" class="remote-btn">Art Mode ON</button>
+          <button type="button" id="btn-remote-art-off" class="remote-btn">Art Mode OFF</button>
+        </div>
+        <div id="remote-theme-grid" class="remote-grid"></div>
+      </section>
+      <section class="remote-section">
+        <h2>Radio</h2>
+        <div class="remote-row">
+          <button type="button" id="btn-remote-radio-play" class="remote-btn">Play</button>
+          <button type="button" id="btn-remote-radio-stop" class="remote-btn">Stop</button>
+        </div>
+        <div id="remote-station-grid" class="remote-grid"></div>
+      </section>
+      <section class="remote-section">
+        <h2>Daily Word</h2>
+        <div class="remote-row">
+          <button type="button" id="btn-remote-daily-open" class="remote-btn">Play Today’s Word</button>
+          <button type="button" id="btn-remote-daily-close" class="remote-btn">Close Video</button>
+        </div>
+      </section>
+      <section class="remote-section">
+        <h2>Quick Actions</h2>
+        <div class="remote-row">
+          <button type="button" id="btn-remote-refresh" class="remote-btn">Refresh Tablet Data</button>
+          <button type="button" id="btn-remote-update" class="remote-btn">Check for Update</button>
+        </div>
+      </section>
+      <section class="remote-section">
+        <h2>Dismissed Items</h2>
+        <p id="remote-dismissed-count" class="remote-note">0 dismissed items</p>
+        <div class="remote-row">
+          <button type="button" id="btn-remote-restore" class="remote-btn">Restore All</button>
+        </div>
+      </section>
+    </div>
+  </div>
   <div id="sleep-overlay" class="sleep-overlay" aria-hidden="true"></div>
   <input type="file" id="local-photo-input" accept="image/*" multiple hidden />
   <input type="file" id="local-audio-input" accept="audio/mpeg,audio/mp3,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/*" multiple hidden />
@@ -390,6 +491,7 @@
   <audio id="chef-audio" preload="auto"></audio>
   <audio id="hub-radio" preload="none"></audio>
 
+  <script src="qr-encode.js"></script>
   <script src="app.js"></script>
 </body>
 

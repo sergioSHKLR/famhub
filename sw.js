@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-hub-v20';
+const CACHE_NAME = 'family-hub-v21';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
 const DAILY_VIDEO_CACHE_LEGACY = ['famhub-daily-video-v1'];
 const ASSETS = [
@@ -6,6 +6,7 @@ const ASSETS = [
   './index.html',
   './style.css',
   './app.js',
+  './qr-encode.js',
   './manifest.json',
   './data.json',
   './daily-word-catalog.json',

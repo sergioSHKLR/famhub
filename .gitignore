@@ -1,0 +1,4 @@
+# Firebase CLI local cache (do not commit)
+.firebase/
+firebase-debug.log
+*.log
