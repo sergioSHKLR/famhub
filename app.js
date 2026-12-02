@@ -1,4 +1,4 @@
-const APP_VERSION = 'v23';
+const APP_VERSION = 'v24';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
@@ -226,18 +226,11 @@ const PHOTO_THEMES = {
   christmas: {
     label: 'Christmas',
     photos: [
-      { url: './assets/art/christmas/01-honthorst-adoration-shepherds.jpg', label: 'Adoration of the Shepherds — Gerard van Honthorst, 1622' },
-      { url: './assets/art/christmas/02-botticelli-adoration-magi.jpg', label: 'Adoration of the Magi — Sandro Botticelli, c. 1475' },
-      { url: './assets/art/christmas/03-rembrandt-rest-on-the-flight.jpg', label: 'Landscape with the Rest on the Flight into Egypt — Rembrandt, 1647' },
-      { url: './assets/art/christmas/04-caravaggio-rest-on-the-flight.jpg', label: 'Rest on the Flight into Egypt — Caravaggio, c. 1597' },
-      { url: './assets/art/christmas/05-giorgione-adoration-shepherds.jpg', label: 'Adoration of the Shepherds — Giorgione, c. 1505–1510' },
-      { url: './assets/art/christmas/06-gentile-adoration-magi.jpg', label: 'Adoration of the Magi — Gentile da Fabriano, 1423' },
-      { url: './assets/art/christmas/07-bruegel-census-at-bethlehem.jpg', label: 'The Census at Bethlehem — Pieter Bruegel the Elder, 1566' },
-      { url: './assets/art/christmas/08-bruegel-adoration-in-the-snow.jpg', label: 'Adoration of the Magi in the Snow — Pieter Bruegel the Elder, 1563' },
-      { url: './assets/art/christmas/09-bruegel-hunters-in-the-snow.jpg', label: 'Hunters in the Snow — Pieter Bruegel the Elder, 1565' },
-      { url: './assets/art/christmas/10-johansen-silent-night.jpg', label: 'Silent Night (Merry Christmas) — Viggo Johansen, 1891' },
-      { url: './assets/art/christmas/11-farquharson-shortening-winters-day.jpg', label: "The Shortening Winter's Day is Near a Close — Joseph Farquharson, c. 1903" },
-      { url: './assets/art/christmas/12-larsson-christmas-eve.jpg', label: 'Christmas Eve — Carl Larsson, 1904' }
+      { url: './assets/art/christmas/01-blue-santa-lantern-forest.jpg', label: 'Father Christmas in the Winter Woods' },
+      { url: './assets/art/christmas/02-blue-santa-workshop.jpg', label: 'The Candlelit Toy Workshop' },
+      { url: './assets/art/christmas/03-blue-santa-sleigh-night.jpg', label: 'Midnight Sleigh Over the Village' },
+      { url: './assets/art/christmas/04-blue-santa-village-lane.jpg', label: 'Gifts Along the Snowy Lane' },
+      { url: './assets/art/christmas/05-blue-santa-hearth.jpg', label: 'By the Christmas Hearth' }
     ]
   }
 };
