@@ -1,4 +1,4 @@
-const APP_VERSION = 'v19';
+const APP_VERSION = 'v20';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
@@ -379,23 +379,28 @@ const CHEF_PITCH_PRESETS = [0.66, 0.74, 0.88];
 const CHEF_RATE_PRESETS = [0.97, 0.90, 1.04];
 const PRESENCE_STATUS_LABELS = {
   off: 'Off',
-  on: 'On',
+  on: 'On (watching)',
   present: 'Present',
-  sleep: 'Sleeping',
+  sleep: 'Sleeping (camera active)',
   denied: 'Camera denied',
   nocamera: 'No camera',
   unsupported: 'Unsupported',
-  nowake: 'On (no Wake Lock)',
+  nowake: 'On (watching, no Wake Lock)',
   error: 'Error'
 };
 const PRESENCE_POLL_MS = 550;
 const PRESENCE_IDLE_MS = 180 * 1000;
 const PRESENCE_W = 160;
 const PRESENCE_H = 120;
-const NOISE_DIFF = 14;
-const MOTION_MEAN_DIFF = 3.5;
-const MOTION_CHANGED_RATIO = 0.035;
+const NOISE_DIFF = 15;
+const MOTION_MEAN_DIFF = 5;
+const MOTION_CHANGED_RATIO = 0.028;
 const FLICKER_GLOBAL = 18;
+const FLICKER_DELTA_STD = 7;
+const APPROACH_SHIFT = 6;
+const APPROACH_CHANGED_RATIO = 0.02;
+const PRESENCE_RESTART_MAX = 4;
+const PRESENCE_RESTART_BASE_MS = 1200;
 const COVER_MEAN_MAX = 30;
 const COVER_CONTRAST_MAX = 16;
 const COVER_MIN_MS = 700;
@@ -403,9 +408,9 @@ const COVER_MAX_MS = 2500;
 const GESTURE_COOLDOWN_MS = 3000;
 const PRESENCE_TITLES = {
   off: 'Presence — keep the screen awake when someone is in front. Uses the camera locally; nothing is recorded or sent.',
-  on: 'Presence on — the screen stays awake while someone is in front. Nothing is recorded or sent.',
+  on: 'Presence on — watching for motion so the screen stays awake. Nothing is recorded or sent.',
   present: 'Presence on — motion detected, screen held awake.',
-  sleep: 'Presence on — room looks empty, display sleeping. Move or tap to wake.',
+  sleep: 'Presence on — room looks empty, display sleeping, camera still watching. Move closer or tap to wake.',
   denied: 'Camera permission denied — enable it in the browser or site settings, then tap Presence again.',
   nocamera: 'No camera found on this device.',
   unsupported: 'Camera is not available in this browser.',
@@ -449,6 +454,8 @@ let presenceLastMotionAt = 0;
 let wakeLockSentinel = null;
 let gestureState = createGestureState();
 let presenceStarting = false;
+let presenceRestartAttempts = 0;
+let presenceRestartTimer = null;
 
 let weatherConfig = { ...DEFAULT_WEATHER };
 let weatherData = null;
@@ -4270,7 +4277,9 @@ function enterSleep() {
   endBreather();
   stopPhotoCycle();
   updateSleepOverlay();
-  releaseWakeLock();
+  // Keep Wake Lock while Presence is on so Android does not suspend Chrome
+  // and kill the camera behind the black sleep overlay.
+  if (!presenceEnabled) releaseWakeLock();
   setPresenceStatus(presenceEnabled ? 'sleep' : presenceStatus);
 }
 
@@ -4416,9 +4425,12 @@ function analyzeMotion(prevGray, currGray) {
   const meanDelta = sumDelta / n;
   const deltaStd = Math.sqrt(Math.max(0, sumDeltaSq / n - meanDelta * meanDelta));
   // Flicker is a large *uniform* brightness jump (low variance in per-pixel deltas).
-  const isFlicker = globalShift >= FLICKER_GLOBAL && deltaStd < 8;
-  const motion = !isFlicker && meanDiff >= MOTION_MEAN_DIFF && changedRatio >= MOTION_CHANGED_RATIO;
-  return { motion, meanDiff, changedRatio, globalShift, isFlicker, meanCurr, deltaStd };
+  const isFlicker = globalShift >= FLICKER_GLOBAL && deltaStd < FLICKER_DELTA_STD;
+  const regionalMotion = meanDiff >= MOTION_MEAN_DIFF && changedRatio >= MOTION_CHANGED_RATIO;
+  // Someone walking up darkens/brightens a large region, but not uniformly.
+  const isApproach = deltaStd >= FLICKER_DELTA_STD && globalShift >= APPROACH_SHIFT && changedRatio >= APPROACH_CHANGED_RATIO;
+  const motion = !isFlicker && (regionalMotion || isApproach);
+  return { motion, meanDiff, changedRatio, globalShift, isFlicker, isApproach, meanCurr, deltaStd };
 }
 
 function frameStats(gray) {
@@ -4460,7 +4472,7 @@ function setPresenceStatus(status) {
 }
 
 async function requestWakeLock() {
-  if (!presenceEnabled || isSleeping) return;
+  if (!presenceEnabled) return;
   if (!('wakeLock' in navigator) || typeof navigator.wakeLock.request !== 'function') {
     if (presenceStatus === 'on') setPresenceStatus('nowake');
     return;
@@ -4492,6 +4504,10 @@ function stopPresenceTracks() {
     clearInterval(presenceTimer);
     presenceTimer = null;
   }
+  if (presenceRestartTimer) {
+    clearTimeout(presenceRestartTimer);
+    presenceRestartTimer = null;
+  }
   if (presenceStream) {
     presenceStream.getTracks().forEach((track) => {
       try { track.stop(); } catch (err) { /* ignore */ }
@@ -4500,7 +4516,8 @@ function stopPresenceTracks() {
   }
   if (presenceVideo) {
     try { presenceVideo.pause(); } catch (err) { /* ignore */ }
-    presenceVideo.srcObject = null;
+    try { presenceVideo.srcObject = null; } catch (err) { /* ignore */ }
+    if (presenceVideo.parentNode) presenceVideo.parentNode.removeChild(presenceVideo);
     presenceVideo = null;
   }
   presenceCtx = null;
@@ -4555,6 +4572,48 @@ function pollPresence() {
   }
 }
 
+function schedulePresenceRestart() {
+  if (!presenceEnabled || presenceStarting) return;
+  if (presenceRestartAttempts >= PRESENCE_RESTART_MAX) return;
+  presenceRestartAttempts += 1;
+  if (presenceRestartTimer) clearTimeout(presenceRestartTimer);
+  const delay = PRESENCE_RESTART_BASE_MS * presenceRestartAttempts;
+  presenceRestartTimer = setTimeout(() => {
+    presenceRestartTimer = null;
+    if (!presenceEnabled || presenceStarting) return;
+    stopPresenceTracks();
+    startPresence();
+  }, delay);
+}
+
+function bindPresenceTrackWatch(stream) {
+  if (!stream) return;
+  stream.getTracks().forEach((track) => {
+    track.addEventListener('ended', () => {
+      if (!presenceEnabled) return;
+      schedulePresenceRestart();
+    });
+  });
+}
+
+function presenceTrackEnded(stream) {
+  const tracks = stream ? stream.getTracks() : [];
+  if (!tracks.length) return true;
+  return tracks.some((track) => track.readyState === 'ended');
+}
+
+async function ensurePresenceStream() {
+  if (!presenceEnabled || presenceStarting) return;
+  if (presenceTrackEnded(presenceStream)) {
+    stopPresenceTracks();
+    await startPresence();
+    return;
+  }
+  if (presenceVideo && presenceVideo.paused) {
+    try { await presenceVideo.play(); } catch (err) { /* try again on the next poll */ }
+  }
+}
+
 async function startPresence() {
   if (presenceStarting || presenceStream) return;
   if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
@@ -4570,13 +4629,17 @@ async function startPresence() {
       audio: false
     });
     presenceStream = stream;
+    bindPresenceTrackWatch(stream);
     presenceVideo = document.createElement('video');
+    presenceVideo.className = 'presence-probe-video';
     presenceVideo.setAttribute('playsinline', '');
     presenceVideo.setAttribute('muted', '');
+    presenceVideo.setAttribute('aria-hidden', 'true');
     presenceVideo.muted = true;
     presenceVideo.autoplay = true;
     presenceVideo.playsInline = true;
     presenceVideo.srcObject = stream;
+    document.body.appendChild(presenceVideo);
     try {
       await presenceVideo.play();
     } catch (err) {
@@ -4588,6 +4651,7 @@ async function startPresence() {
     presenceCtx = presenceCanvas.getContext('2d', { willReadFrequently: true });
     presencePrevGray = null;
     gestureState = createGestureState();
+    presenceRestartAttempts = 0;
     notePresenceActivity();
     presenceEnabled = true;
     localStorage.setItem(PRESENCE_KEY, 'true');
@@ -4614,6 +4678,7 @@ async function startPresence() {
 
 async function stopPresence() {
   presenceEnabled = false;
+  presenceRestartAttempts = 0;
   localStorage.setItem(PRESENCE_KEY, 'false');
   stopPresenceTracks();
   await releaseWakeLock();
@@ -4652,9 +4717,9 @@ function initArtAndPresence() {
   setArtMode(false);
   setPresenceStatus(presenceEnabled ? 'on' : 'off');
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && presenceEnabled && !isSleeping) {
-      requestWakeLock();
-    }
+    if (document.visibilityState !== 'visible' || !presenceEnabled) return;
+    requestWakeLock();
+    ensurePresenceStream();
   });
   if (presenceEnabled) {
     cameraPermissionGranted().then((granted) => {
@@ -4676,6 +4741,24 @@ function attachTestHook() {
   window.__famhubTest = {
     enterSleep,
     wakeFromSleep,
+    startPresence,
+    stopPresence,
+    requestWakeLock,
+    releaseWakeLock,
+    schedulePresenceRestart,
+    ensurePresenceStream,
+    setPresenceEnabledForTest: (on) => { presenceEnabled = Boolean(on); },
+    setWakeLockSentinelForTest: (sentinel) => { wakeLockSentinel = sentinel || null; },
+    getPresenceProbe: () => ({
+      enabled: presenceEnabled,
+      status: presenceStatus,
+      statusLabel: PRESENCE_STATUS_LABELS[presenceStatus] || PRESENCE_STATUS_LABELS.off,
+      sleeping: isSleeping,
+      wakeLockHeld: Boolean(wakeLockSentinel),
+      videoMounted: Boolean(presenceVideo && presenceVideo.isConnected),
+      videoClass: presenceVideo ? presenceVideo.className : '',
+      trackState: (presenceStream && presenceStream.getTracks()[0] && presenceStream.getTracks()[0].readyState) || null
+    }),
     startBreather,
     endBreather,
     swapColumns,
@@ -4819,6 +4902,9 @@ function attachTestHook() {
       dailyVideoOpen: Boolean(document.getElementById('daily-video-overlay') && !document.getElementById('daily-video-overlay').hidden),
       presenceEnabled,
       presenceStatus,
+      presenceStatusLabel: PRESENCE_STATUS_LABELS[presenceStatus] || PRESENCE_STATUS_LABELS.off,
+      presenceVideoMounted: Boolean(presenceVideo && presenceVideo.isConnected),
+      wakeLockHeld: Boolean(wakeLockSentinel),
       appVersion: APP_VERSION,
       captionMode: getDailyCaptionMode(),
       settingsOpen: isSettingsOpen(),
