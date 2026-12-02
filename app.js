@@ -1,4 +1,4 @@
-const APP_VERSION = 'v26';
+const APP_VERSION = 'v27';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
@@ -323,26 +323,26 @@ const RADIO_STATIONS = [
   {
     id: 'piano',
     label: 'Solo Piano',
-    name: 'Epic Piano',
-    backupName: 'Chillout Piano',
-    url: 'https://stream.epic-piano.com/solo-piano',
-    backupUrl: 'https://stream.epic-piano.com/chillout-piano'
+    name: 'Radio Art Solo Piano',
+    backupName: 'Radio Art (air)',
+    url: 'https://live.radioart.com/fSolo_piano.mp3',
+    backupUrl: 'https://air.radioart.com/fSolo_piano.mp3'
   },
   {
     id: 'ambient',
     label: 'Ambient / Spa',
-    name: 'SomaFM Drone Zone',
-    backupName: 'SomaFM ice2',
-    url: 'https://ice1.somafm.com/dronezone-128-mp3',
-    backupUrl: 'https://ice2.somafm.com/dronezone-128-mp3'
+    name: 'Radio Art Spa',
+    backupName: 'Radio Art (air)',
+    url: 'https://live.radioart.com/fSpa.mp3',
+    backupUrl: 'https://air.radioart.com/fSpa.mp3'
   },
   {
     id: 'christmas',
     label: 'Christmas',
-    name: 'SomaFM Christmas Lounge',
-    backupName: 'SomaFM ice4',
-    url: 'https://ice6.somafm.com/christmas-128-mp3',
-    backupUrl: 'https://ice4.somafm.com/christmas-128-mp3'
+    name: 'Radio Art Christmas Classics',
+    backupName: 'Radio Art (air)',
+    url: 'https://live.radioart.com/fChristmas_classics.mp3',
+    backupUrl: 'https://air.radioart.com/fChristmas_classics.mp3'
   }
 ];
 const FLYOUT_DISMISS_MS = 60 * 1000;
@@ -2670,6 +2670,8 @@ function startRadioSource(url) {
   audio.volume = radioVolume / 100;
   const play = audio.play();
   setRadioStatus('buffering');
+  clearRadioStall();
+  radioStallTimer = setTimeout(() => radioFallbackOrError(), 8000);
   if (play && typeof play.then === 'function') {
     watchRadioPlay(play, () => {
       if (radioMode === 'stream') radioFallbackOrError();
