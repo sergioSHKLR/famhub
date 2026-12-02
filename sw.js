@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-hub-v22';
+const CACHE_NAME = 'family-hub-v23';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
 const DAILY_VIDEO_CACHE_LEGACY = ['famhub-daily-video-v1'];
 const ASSETS = [
@@ -27,7 +27,19 @@ const ASSETS = [
   './assets/audio/chef/breakfast-10min.mp3',
   './assets/audio/chef/lunch-10min.mp3',
   './assets/audio/chef/snack-10min.mp3',
-  './assets/audio/chef/dinner-10min.mp3'
+  './assets/audio/chef/dinner-10min.mp3',
+  './assets/art/christmas/01-honthorst-adoration-shepherds.jpg',
+  './assets/art/christmas/02-botticelli-adoration-magi.jpg',
+  './assets/art/christmas/03-rembrandt-rest-on-the-flight.jpg',
+  './assets/art/christmas/04-caravaggio-rest-on-the-flight.jpg',
+  './assets/art/christmas/05-giorgione-adoration-shepherds.jpg',
+  './assets/art/christmas/06-gentile-adoration-magi.jpg',
+  './assets/art/christmas/07-bruegel-census-at-bethlehem.jpg',
+  './assets/art/christmas/08-bruegel-adoration-in-the-snow.jpg',
+  './assets/art/christmas/09-bruegel-hunters-in-the-snow.jpg',
+  './assets/art/christmas/10-johansen-silent-night.jpg',
+  './assets/art/christmas/11-farquharson-shortening-winters-day.jpg',
+  './assets/art/christmas/12-larsson-christmas-eve.jpg'
 ];
 
 self.addEventListener('install', (e) => {

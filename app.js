@@ -1,4 +1,4 @@
-const APP_VERSION = 'v22';
+const APP_VERSION = 'v23';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
@@ -222,8 +222,26 @@ const PHOTO_THEMES = {
       { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/US_Navy_120125-N-CG436-071_Landing_Craft_Air-Cushion_(LCAC)_53_lands_on_the_beach_during_an_exercise_off_the_coast_of_Virginia.jpg/1920px-US_Navy_120125-N-CG436-071_Landing_Craft_Air-Cushion_(LCAC)_53_lands_on_the_beach_during_an_exercise_off_the_coast_of_Virginia.jpg", label: "LCAC 53 lands on the beach off Virginia" },
       { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/US_Navy_091012-N-3165S-114_A_landing_craft,_air_cushion_(LCAC)_from_Assault_Craft_Unit_(ACU)_4_turns_after_exiting_the_well_deck_of_the_multi-purpose_amphibious_assault_ship_USS_Bataan_(LHD_5).jpg/1920px-US_Navy_091012-N-3165S-114_A_landing_craft,_air_cushion_(LCAC)_from_Assault_Craft_Unit_(ACU)_4_turns_after_exiting_the_well_deck_of_the_multi-purpose_amphibious_assault_ship_USS_Bataan_(LHD_5).jpg", label: "LCAC exits the well deck of USS Bataan (LHD-5)" }
     ]
+  },
+  christmas: {
+    label: 'Christmas',
+    photos: [
+      { url: './assets/art/christmas/01-honthorst-adoration-shepherds.jpg', label: 'Adoration of the Shepherds — Gerard van Honthorst, 1622' },
+      { url: './assets/art/christmas/02-botticelli-adoration-magi.jpg', label: 'Adoration of the Magi — Sandro Botticelli, c. 1475' },
+      { url: './assets/art/christmas/03-rembrandt-rest-on-the-flight.jpg', label: 'Landscape with the Rest on the Flight into Egypt — Rembrandt, 1647' },
+      { url: './assets/art/christmas/04-caravaggio-rest-on-the-flight.jpg', label: 'Rest on the Flight into Egypt — Caravaggio, c. 1597' },
+      { url: './assets/art/christmas/05-giorgione-adoration-shepherds.jpg', label: 'Adoration of the Shepherds — Giorgione, c. 1505–1510' },
+      { url: './assets/art/christmas/06-gentile-adoration-magi.jpg', label: 'Adoration of the Magi — Gentile da Fabriano, 1423' },
+      { url: './assets/art/christmas/07-bruegel-census-at-bethlehem.jpg', label: 'The Census at Bethlehem — Pieter Bruegel the Elder, 1566' },
+      { url: './assets/art/christmas/08-bruegel-adoration-in-the-snow.jpg', label: 'Adoration of the Magi in the Snow — Pieter Bruegel the Elder, 1563' },
+      { url: './assets/art/christmas/09-bruegel-hunters-in-the-snow.jpg', label: 'Hunters in the Snow — Pieter Bruegel the Elder, 1565' },
+      { url: './assets/art/christmas/10-johansen-silent-night.jpg', label: 'Silent Night (Merry Christmas) — Viggo Johansen, 1891' },
+      { url: './assets/art/christmas/11-farquharson-shortening-winters-day.jpg', label: "The Shortening Winter's Day is Near a Close — Joseph Farquharson, c. 1903" },
+      { url: './assets/art/christmas/12-larsson-christmas-eve.jpg', label: 'Christmas Eve — Carl Larsson, 1904' }
+    ]
   }
 };
+
 
 const THEME_ORDER = [
   ['all', 'All'],
@@ -238,7 +256,8 @@ const THEME_ORDER = [
   ['itajai', 'Itajaí'],
   ['nightsky', 'Night Sky'],
   ['chosen', 'The Chosen'],
-  ['navy', 'Navy']
+  ['navy', 'Navy'],
+  ['christmas', 'Christmas']
 ];
 
 const QUOTES = [
