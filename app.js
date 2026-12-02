@@ -1,4 +1,4 @@
-const APP_VERSION = 'v25';
+const APP_VERSION = 'v26';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
@@ -335,6 +335,14 @@ const RADIO_STATIONS = [
     backupName: 'SomaFM ice2',
     url: 'https://ice1.somafm.com/dronezone-128-mp3',
     backupUrl: 'https://ice2.somafm.com/dronezone-128-mp3'
+  },
+  {
+    id: 'christmas',
+    label: 'Christmas',
+    name: 'SomaFM Christmas Lounge',
+    backupName: 'SomaFM ice4',
+    url: 'https://ice6.somafm.com/christmas-128-mp3',
+    backupUrl: 'https://ice4.somafm.com/christmas-128-mp3'
   }
 ];
 const FLYOUT_DISMISS_MS = 60 * 1000;
