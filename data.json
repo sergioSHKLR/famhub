@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T13:15:00-03:00",
+  "updatedAt": "2026-12-02T07:22:07-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
     {
@@ -14,48 +14,6 @@
       "date": "2026-12-01",
       "time": "all-day",
       "title": "Claro due today",
-      "color": "#e05252"
-    },
-    {
-      "id": 3,
-      "date": "2026-12-01",
-      "time": "all-day",
-      "title": "USAA Motorcycle Loan due",
-      "color": "#e05252"
-    },
-    {
-      "id": 4,
-      "date": "2026-12-01",
-      "time": "all-day",
-      "title": "Grok due",
-      "color": "#e05252"
-    },
-    {
-      "id": 5,
-      "date": "2026-12-01",
-      "time": "all-day",
-      "title": "IRS installment due",
-      "color": "#e05252"
-    },
-    {
-      "id": 6,
-      "date": "2026-12-01",
-      "time": "all-day",
-      "title": "USAA Debt Loan due",
-      "color": "#e05252"
-    },
-    {
-      "id": 7,
-      "date": "2026-12-01",
-      "time": "all-day",
-      "title": "iPostal due",
-      "color": "#e05252"
-    },
-    {
-      "id": 8,
-      "date": "2026-12-01",
-      "time": "all-day",
-      "title": "USAA Auto Loan due",
       "color": "#e05252"
     },
     {
