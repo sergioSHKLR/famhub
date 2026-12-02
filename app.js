@@ -1,4 +1,4 @@
-const APP_VERSION = 'v27';
+const APP_VERSION = 'v28';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
@@ -272,7 +272,10 @@ const TZ = 'America/Sao_Paulo';
 const WEATHER_REFRESH_MS = 30 * 60 * 1000;
 const CALENDAR_VIEW_KEY = 'hub_calendar_view';
 const RADIO_STATION_KEY = 'hub_radio_station';
-const RADIO_VOLUME_KEY = 'hub_radio_volume';
+const RADIO_VOLUME_KEY = 'famhub_radio_volume';
+const RADIO_VOLUME_LEGACY_KEY = 'hub_radio_volume';
+const RADIO_MUTED_KEY = 'famhub_radio_muted';
+const RADIO_VOLUME_DEFAULT = 80;
 const LOCAL_AUDIO_DB = 'famhub_local_audio';
 const LOCAL_AUDIO_STORE = 'tracks';
 /* Bundled US Country tracks: CC BY 4.0, instrumental only.
@@ -500,10 +503,17 @@ let calendarSelectedYmd = '';
 let radioStationId = localStorage.getItem(RADIO_STATION_KEY) || 'elevator';
 if (radioStationId === 'acoustic') radioStationId = 'country';
 let radioVolume = (() => {
-  const stored = localStorage.getItem(RADIO_VOLUME_KEY);
-  if (stored == null || stored === '') return 50;
-  const raw = Number(stored);
-  return Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 50;
+  let stored = null;
+  try {
+    stored = localStorage.getItem(RADIO_VOLUME_KEY);
+    if (stored == null || stored === '') stored = localStorage.getItem(RADIO_VOLUME_LEGACY_KEY);
+  } catch (err) { /* ignore */ }
+  if (stored == null || stored === '') return RADIO_VOLUME_DEFAULT;
+  const raw = Math.round(Number(stored));
+  return Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : RADIO_VOLUME_DEFAULT;
+})();
+let radioMuted = (() => {
+  try { return localStorage.getItem(RADIO_MUTED_KEY) === 'true'; } catch (err) { return false; }
 })();
 let radioStatus = 'paused';
 let radioUsingBackup = false;
@@ -2447,18 +2457,49 @@ function currentRadioStation() {
 }
 
 function persistRadioPrefs() {
-  localStorage.setItem(RADIO_STATION_KEY, radioStationId);
-  localStorage.setItem(RADIO_VOLUME_KEY, String(radioVolume));
+  try {
+    localStorage.setItem(RADIO_STATION_KEY, radioStationId);
+    localStorage.setItem(RADIO_VOLUME_KEY, String(Math.round(radioVolume)));
+    localStorage.setItem(RADIO_MUTED_KEY, radioMuted ? 'true' : 'false');
+  } catch (err) { /* ignore */ }
 }
 
-function setRadioVolume(value) {
-  const next = Math.min(100, Math.max(0, Number(value)));
-  radioVolume = Number.isFinite(next) ? next : 50;
-  persistRadioPrefs();
+function clampRadioVolume(value, fallback = RADIO_VOLUME_DEFAULT) {
+  const raw = Math.round(Number(value));
+  return Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : fallback;
+}
+
+function radioOutputVolume() {
+  if (radioMuted) return 0;
+  return Math.min(1, Math.max(0, radioVolume / 100));
+}
+
+function applyRadioVolume() {
   const audio = radioEl();
-  if (audio && radioPreduck == null) audio.volume = radioVolume / 100;
+  if (audio && radioPreduck == null) audio.volume = radioOutputVolume();
   const slider = document.getElementById('radio-volume');
   if (slider && slider.value !== String(Math.round(radioVolume))) slider.value = String(Math.round(radioVolume));
+  if (slider) slider.classList.toggle('is-muted', radioMuted);
+}
+
+// Sets the tablet radio volume (0..100). Raising volume above 0 unmutes unless `muted` is given explicitly.
+function setRadioVolume(value, options = {}) {
+  radioVolume = clampRadioVolume(value, radioVolume);
+  if (typeof options.muted === 'boolean') radioMuted = options.muted;
+  else if (radioVolume > 0) radioMuted = false;
+  persistRadioPrefs();
+  applyRadioVolume();
+  if (typeof schedulePublishTabletState === 'function') schedulePublishTabletState();
+  return { radioVolume, radioMuted };
+}
+
+// Sets or toggles mute (pass a boolean to set, anything else to toggle).
+function setRadioMuted(muted) {
+  radioMuted = typeof muted === 'boolean' ? muted : !radioMuted;
+  persistRadioPrefs();
+  applyRadioVolume();
+  if (typeof schedulePublishTabletState === 'function') schedulePublishTabletState();
+  return { radioVolume, radioMuted };
 }
 
 function duckRadio() {
@@ -2470,7 +2511,7 @@ function duckRadio() {
 
 function unduckRadio() {
   const audio = radioEl();
-  if (audio && radioPreduck != null) audio.volume = radioVolume / 100;
+  if (audio && radioPreduck != null) audio.volume = radioOutputVolume();
   radioPreduck = null;
 }
 
@@ -2667,7 +2708,7 @@ function startRadioSource(url) {
   clearRadioStall();
   try { audio.pause(); } catch (err) { /* ignore */ }
   audio.src = url;
-  audio.volume = radioVolume / 100;
+  audio.volume = radioOutputVolume();
   const play = audio.play();
   setRadioStatus('buffering');
   clearRadioStall();
@@ -2743,7 +2784,7 @@ function playRadio() {
     const src = audio.currentSrc || audio.src || '';
     const url = track.url;
     if (src && !audio.error && (src === url || src.endsWith(url.replace(/^\.\//, '')) || src.includes('assets/audio/country/') && src.includes(url.split('/').pop()))) {
-      audio.volume = radioVolume / 100;
+      audio.volume = radioOutputVolume();
       watchRadioPlay(audio.play().then(() => setRadioStatus('playing')), () => setRadioStatus('error', 'Unable to play'));
       return;
     }
@@ -2759,7 +2800,7 @@ function playRadio() {
     const track = currentLocalAudio();
     if (!track) return;
     if (audio.src === track.url && !audio.error) {
-      audio.volume = radioVolume / 100;
+      audio.volume = radioOutputVolume();
       watchRadioPlay(audio.play().then(() => setRadioStatus('playing')), () => setRadioStatus('error', 'Unable to play'));
       return;
     }
@@ -2770,7 +2811,7 @@ function playRadio() {
   const url = radioUsingBackup ? station.backupUrl : station.url;
   const src = audio.currentSrc || audio.src || '';
   if (src && !audio.error && (src === url || src.endsWith(url) || src.includes(url))) {
-    audio.volume = radioVolume / 100;
+    audio.volume = radioOutputVolume();
     watchRadioPlay(audio.play().then(() => setRadioStatus('playing')), () => radioFallbackOrError());
     return;
   }
@@ -2962,6 +3003,7 @@ function renderRadioFlyout() {
     }
   }
   if (slider && slider.value !== String(Math.round(radioVolume))) slider.value = String(Math.round(radioVolume));
+  if (slider) slider.classList.toggle('is-muted', radioMuted);
   if (list && !list.childElementCount) {
     RADIO_STATIONS.forEach((item) => {
       const li = document.createElement('li');
@@ -3003,7 +3045,7 @@ function renderRadioFlyout() {
 function initRadio() {
   const audio = radioEl();
   if (audio) {
-    audio.volume = radioVolume / 100;
+    audio.volume = radioOutputVolume();
     audio.addEventListener('playing', () => {
       clearRadioStall();
       radioSwitching = false;
@@ -5163,6 +5205,8 @@ function currentTabletState() {
     artTheme,
     radioPlaying: playing,
     radioStation: radioStationId,
+    radioVolume: Math.round(radioVolume),
+    radioMuted: Boolean(radioMuted),
     isSleeping: Boolean(isSleeping),
     version: APP_VERSION,
     radioNeedsTap: Boolean(radioNeedsTap),
@@ -5421,6 +5465,11 @@ async function handleRemoteCommand(cmd) {
       if (payload.action === 'stop') stopRadio();
       else if (payload.action === 'station' && payload.station) selectRadioStation(payload.station);
       else playRadio();
+    } else if (cmd.type === 'radioVolume') {
+      const opts = typeof payload.muted === 'boolean' ? { muted: payload.muted } : {};
+      setRadioVolume(payload.value, opts);
+    } else if (cmd.type === 'radioMute') {
+      setRadioMuted(typeof payload.muted === 'boolean' ? payload.muted : undefined);
     } else if (cmd.type === 'daily_word') {
       if (payload.action === 'close') closeDailyWordVideo();
       else await openDailyWordVideo();
@@ -5681,6 +5730,7 @@ function renderRemoteControls() {
   if (stop) stop.classList.toggle('is-active', state.radioPlaying === false);
   const unlockNote = document.getElementById('remote-radio-unlock');
   if (unlockNote) unlockNote.hidden = !state.radioNeedsTap;
+  renderRemoteVolume(state);
   const count = document.getElementById('remote-dismissed-count');
   if (count) {
     const n = dismissedCount();
@@ -5688,7 +5738,106 @@ function renderRemoteControls() {
   }
 }
 
+// --- Phone remote volume (throttled sends, no state overwrite while dragging) ---
+const REMOTE_VOLUME_THROTTLE_MS = 150;
+const REMOTE_VOLUME_COOLDOWN_MS = 400;
+const remoteVolumeUi = { dragging: false, holdUntil: 0, value: null, muted: null, lastSentAt: 0, timer: null, pending: null };
+
+function remoteVolumeLocked() {
+  return remoteVolumeUi.dragging || Date.now() < remoteVolumeUi.holdUntil;
+}
+
+function paintRemoteVolume(value, muted) {
+  const slider = document.getElementById('remote-radio-volume');
+  const readout = document.getElementById('remote-radio-volume-readout');
+  const muteBtn = document.getElementById('btn-remote-radio-mute');
+  const v = clampRadioVolume(value, RADIO_VOLUME_DEFAULT);
+  if (slider && !remoteVolumeUi.dragging && slider.value !== String(v)) slider.value = String(v);
+  if (slider) {
+    slider.style.setProperty('--fill', `${v}%`);
+    slider.classList.toggle('is-muted', Boolean(muted));
+    slider.setAttribute('aria-valuetext', muted ? 'Muted' : `${v}%`);
+  }
+  if (readout) readout.textContent = muted ? 'Muted' : `${v}%`;
+  if (muteBtn) {
+    muteBtn.classList.toggle('is-muted', Boolean(muted));
+    muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', muted ? 'Unmute tablet radio' : 'Mute tablet radio');
+  }
+}
+
+function renderRemoteVolume(state) {
+  if (remoteVolumeLocked()) return;
+  const value = state && Number.isFinite(Number(state.radioVolume)) ? Number(state.radioVolume) : (remoteVolumeUi.value ?? RADIO_VOLUME_DEFAULT);
+  const muted = state && typeof state.radioMuted === 'boolean' ? state.radioMuted : Boolean(remoteVolumeUi.muted);
+  remoteVolumeUi.value = clampRadioVolume(value);
+  remoteVolumeUi.muted = muted;
+  paintRemoteVolume(remoteVolumeUi.value, muted);
+}
+
+function sendRemoteVolumeNow(value) {
+  if (remoteVolumeUi.timer) { clearTimeout(remoteVolumeUi.timer); remoteVolumeUi.timer = null; }
+  remoteVolumeUi.pending = null;
+  remoteVolumeUi.lastSentAt = Date.now();
+  const v = clampRadioVolume(value);
+  return sendRemoteCommand('radioVolume', { value: v }).catch((err) => { console.warn('Famhub remote volume failed', err); });
+}
+
+function queueRemoteVolume(value) {
+  remoteVolumeUi.pending = clampRadioVolume(value);
+  const wait = REMOTE_VOLUME_THROTTLE_MS - (Date.now() - remoteVolumeUi.lastSentAt);
+  if (wait <= 0) { sendRemoteVolumeNow(remoteVolumeUi.pending); return; }
+  if (!remoteVolumeUi.timer) {
+    remoteVolumeUi.timer = setTimeout(() => {
+      remoteVolumeUi.timer = null;
+      if (remoteVolumeUi.pending != null) sendRemoteVolumeNow(remoteVolumeUi.pending);
+    }, wait);
+  }
+}
+
+function bindRemoteVolume() {
+  const slider = document.getElementById('remote-radio-volume');
+  const muteBtn = document.getElementById('btn-remote-radio-mute');
+  if (slider) {
+    const start = () => { remoteVolumeUi.dragging = true; };
+    const end = () => {
+      if (!remoteVolumeUi.dragging) return;
+      remoteVolumeUi.dragging = false;
+      remoteVolumeUi.holdUntil = Date.now() + REMOTE_VOLUME_COOLDOWN_MS;
+    };
+    slider.addEventListener('pointerdown', start);
+    slider.addEventListener('touchstart', start, { passive: true });
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur'].forEach((type) => slider.addEventListener(type, end));
+    slider.addEventListener('input', () => {
+      const v = clampRadioVolume(slider.value);
+      remoteVolumeUi.value = v;
+      if (v > 0) remoteVolumeUi.muted = false;
+      remoteVolumeUi.holdUntil = Date.now() + REMOTE_VOLUME_COOLDOWN_MS;
+      paintRemoteVolume(v, remoteVolumeUi.muted);
+      queueRemoteVolume(v);
+    });
+    slider.addEventListener('change', () => {
+      const v = clampRadioVolume(slider.value);
+      remoteVolumeUi.value = v;
+      remoteVolumeUi.holdUntil = Date.now() + REMOTE_VOLUME_COOLDOWN_MS;
+      sendRemoteVolumeNow(v);
+    });
+  }
+  if (muteBtn) {
+    muteBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const next = !remoteVolumeUi.muted;
+      remoteVolumeUi.muted = next;
+      remoteVolumeUi.holdUntil = Date.now() + REMOTE_VOLUME_COOLDOWN_MS;
+      paintRemoteVolume(remoteVolumeUi.value ?? RADIO_VOLUME_DEFAULT, next);
+      sendRemoteCommand('radioMute', { muted: next }).catch((err) => { console.warn('Famhub remote mute failed', err); });
+    });
+  }
+  paintRemoteVolume(remoteVolumeUi.value ?? RADIO_VOLUME_DEFAULT, Boolean(remoteVolumeUi.muted));
+}
+
 function bindRemoteControls() {
+  bindRemoteVolume();
   const on = (id, fn) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('click', (e) => { e.preventDefault(); fn(); });
@@ -5945,6 +6094,11 @@ function attachTestHook() {
     selectRadioStation,
     playNextCountryTrack,
     setRadioVolume,
+    setRadioMuted,
+    radioOutputVolume,
+    currentTabletState,
+    applyRemoteTabletState,
+    getRemoteVolumeUi: () => ({ ...remoteVolumeUi }),
     addLocalAudio,
     clearLocalAudio,
     setWeatherData: (data) => {
@@ -5959,6 +6113,7 @@ function attachTestHook() {
       radioStatus,
       radioMode,
       radioVolume,
+      radioMuted,
       radioUsingBackup,
       countryTrack: (currentCountryTrack() || {}).title || '',
       countryTrackUrl: (currentCountryTrack() || {}).url || '',

@@ -64,6 +64,18 @@
           <button type="button" id="btn-remote-radio-play" class="remote-btn">Play</button>
           <button type="button" id="btn-remote-radio-stop" class="remote-btn">Stop</button>
         </div>
+        <div class="remote-volume" id="remote-volume-row">
+          <button type="button" id="btn-remote-radio-mute" class="remote-mute" aria-label="Mute tablet radio" aria-pressed="false">
+            <svg class="remote-mute-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path class="speaker" d="M4.2 9.2h3.1L12 5.7v12.6l-4.7-3.5H4.2V9.2z"/>
+              <path class="wave-1" d="M15.1 9.1a3.8 3.8 0 0 1 0 5.8"/>
+              <path class="wave-2" d="M17.6 6.8a7.4 7.4 0 0 1 0 10.4"/>
+              <path class="slash" d="M5.2 5.2l13.6 13.6"/>
+            </svg>
+          </button>
+          <input type="range" id="remote-radio-volume" min="0" max="100" step="1" value="80" aria-label="Tablet radio volume" />
+          <span id="remote-radio-volume-readout" class="remote-volume-readout">80%</span>
+        </div>
         <div id="remote-station-grid" class="remote-grid"></div>
         <p id="remote-radio-unlock" class="remote-radio-unlock" hidden>Tap the tablet screen once to unlock audio.</p>
       </section>
