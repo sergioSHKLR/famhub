@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-hub-v24';
+const CACHE_NAME = 'family-hub-v25';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
 const DAILY_VIDEO_CACHE_LEGACY = ['famhub-daily-video-v1'];
 const ASSETS = [
@@ -32,7 +32,10 @@ const ASSETS = [
   './assets/art/christmas/02-blue-santa-workshop.jpg',
   './assets/art/christmas/03-blue-santa-sleigh-night.jpg',
   './assets/art/christmas/04-blue-santa-village-lane.jpg',
-  './assets/art/christmas/05-blue-santa-hearth.jpg'
+  './assets/art/christmas/05-blue-santa-hearth.jpg',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (e) => {
@@ -45,7 +48,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
       Promise.all([
-        ...keys.filter((key) => key !== CACHE_NAME && key !== DAILY_VIDEO_CACHE).map((key) => caches.delete(key)),
+        ...keys.filter((key) => key !== CACHE_NAME && key !== DAILY_VIDEO_CACHE && !key.startsWith('famhub-remote-')).map((key) => caches.delete(key)),
         ...DAILY_VIDEO_CACHE_LEGACY.map((key) => caches.delete(key))
       ])
     ).then(() => self.clients.claim()).then(() =>
@@ -163,8 +166,18 @@ async function cacheFirstCaption(request) {
   return res;
 }
 
+function isRemoteScopeRequest(request) {
+  try {
+    if (new URL(request.url).pathname.includes('/remote/')) return true;
+    if (request.referrer && new URL(request.referrer).pathname.includes('/remote/')) return true;
+  } catch (err) { /* ignore */ }
+  return false;
+}
+
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // The Remote PWA (/remote/) has its own network-first service worker; never hijack it.
+  if (isRemoteScopeRequest(e.request)) return;
   // Never intercept or cache live radio / media streams.
   if (isAudioStreamRequest(e.request)) return;
   if (!isSameOrigin(e.request) && !isWeatherRequest(e.request)) return;

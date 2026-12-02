@@ -5,8 +5,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0a0a0a" />
-  <title>Family Hub</title>
+  <title>Famhub</title>
+  <script>
+    // Old #remote bookmarks / QR codes land in the dedicated Remote PWA (./remote/), keeping only the room key (in the hash).
+    (function () {
+      try {
+        var h = String(location.hash || '');
+        if (/^#remote([&?\/]|$)/.test(h)) {
+          var m = h.match(/[#&?]key=([^&]+)/);
+          location.replace('remote/' + (m ? '#key=' + m[1] : ''));
+        }
+      } catch (err) {}
+    })();
+  </script>
   <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,15 +30,6 @@
 </head>
 
 <body>
-  <script>
-    (function () {
-      try {
-        if (/(^#|&)remote(&|$)/.test(location.hash) || String(location.hash || '').indexOf('#remote') === 0) {
-          document.documentElement.classList.add('is-remote');
-        }
-      } catch (err) {}
-    })();
-  </script>
   <div id="slideshow-root" aria-hidden="true">
     <div class="slideshow-layer is-active" id="slideshow-a">
       <div class="slideshow-ambient"></div>
@@ -135,7 +139,7 @@
               <span class="sync-dot" aria-hidden="true"></span>
               <span id="sync-label">Waiting for sync</span>
             </span>
-            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v24</span>
+            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v25</span>
           </div>
           <div class="controls">
             <div class="hub-menu" id="art-menu-wrap">
@@ -322,7 +326,7 @@
       <div class="settings-body">
         <section class="settings-section" id="settings-version-section">
           <h4>App Version &amp; Update</h4>
-          <div id="settings-app-version" class="settings-version">Famhub v24</div>
+          <div id="settings-app-version" class="settings-version">Famhub v25</div>
           <button type="button" id="btn-app-update">Refresh / Update App</button>
         </section>
         <section class="settings-section" id="settings-presence-section">
@@ -422,73 +426,6 @@
   </div>
 
 
-  <div id="remote-root" class="remote-root" hidden>
-    <header class="remote-head">
-      <div class="remote-head-main">
-        <h1>Famhub Remote</h1>
-        <div id="remote-status" class="remote-status is-offline">
-          <span class="remote-status-dot" aria-hidden="true"></span>
-          <span id="remote-status-label">Offline</span>
-        </div>
-      </div>
-      <button type="button" id="btn-remote-dashboard" class="remote-link">Full Dashboard</button>
-    </header>
-    <div id="remote-pair" class="remote-pair" hidden>
-      <h2>Pair this phone</h2>
-      <p>Scan the QR code in the tablet’s Settings → Sync &amp; Remote Control, or paste the Sync Key below.</p>
-      <form id="remote-pair-form" class="remote-pair-form">
-        <input type="text" id="remote-pair-input" autocomplete="off" spellcheck="false" minlength="16" placeholder="Paste sync key" />
-        <button type="submit">Connect</button>
-      </form>
-    </div>
-    <div id="remote-controls" class="remote-controls" hidden>
-      <section class="remote-section">
-        <h2>Screen</h2>
-        <div class="remote-row">
-          <button type="button" id="btn-remote-wake" class="remote-btn">Wake Screen</button>
-          <button type="button" id="btn-remote-sleep" class="remote-btn">Sleep Screen</button>
-        </div>
-      </section>
-      <section class="remote-section">
-        <h2>Art Mode</h2>
-        <div class="remote-row">
-          <button type="button" id="btn-remote-art-on" class="remote-btn">Art Mode ON</button>
-          <button type="button" id="btn-remote-art-off" class="remote-btn">Art Mode OFF</button>
-        </div>
-        <div id="remote-theme-grid" class="remote-grid"></div>
-      </section>
-      <section class="remote-section">
-        <h2>Radio</h2>
-        <div class="remote-row">
-          <button type="button" id="btn-remote-radio-play" class="remote-btn">Play</button>
-          <button type="button" id="btn-remote-radio-stop" class="remote-btn">Stop</button>
-        </div>
-        <div id="remote-station-grid" class="remote-grid"></div>
-        <p id="remote-radio-unlock" class="remote-radio-unlock" hidden>Tap the tablet screen once to unlock audio.</p>
-      </section>
-      <section class="remote-section">
-        <h2>Daily Word</h2>
-        <div class="remote-row">
-          <button type="button" id="btn-remote-daily-open" class="remote-btn">Play Today’s Word</button>
-          <button type="button" id="btn-remote-daily-close" class="remote-btn">Close Video</button>
-        </div>
-      </section>
-      <section class="remote-section">
-        <h2>Quick Actions</h2>
-        <div class="remote-row">
-          <button type="button" id="btn-remote-refresh" class="remote-btn">Refresh Tablet Data</button>
-          <button type="button" id="btn-remote-update" class="remote-btn">Check for Update</button>
-        </div>
-      </section>
-      <section class="remote-section">
-        <h2>Dismissed Items</h2>
-        <p id="remote-dismissed-count" class="remote-note">0 dismissed items</p>
-        <div class="remote-row">
-          <button type="button" id="btn-remote-restore" class="remote-btn">Restore All</button>
-        </div>
-      </section>
-    </div>
-  </div>
   <div id="sleep-overlay" class="sleep-overlay" aria-hidden="true"></div>
   <input type="file" id="local-photo-input" accept="image/*" multiple hidden />
   <input type="file" id="local-audio-input" accept="audio/mpeg,audio/mp3,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/*" multiple hidden />

@@ -1,4 +1,4 @@
-const APP_VERSION = 'v24';
+const APP_VERSION = 'v25';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
@@ -4927,6 +4927,7 @@ function initArtAndPresence() {
 
 // --- Instant Sync + Phone Remote Control (Firebase Realtime Database REST + SSE) ---
 function isRemoteView() {
+  if (window.FAMHUB_REMOTE_ONLY) return true;
   try {
     const hash = String(location.hash || '');
     return hash === '#remote' || hash.startsWith('#remote&') || hash.startsWith('#remote?') || hash.startsWith('#remote/');
@@ -5020,15 +5021,27 @@ function maskSyncKey(key) {
   return `${value.slice(0, 4)}••••${value.slice(-4)}`;
 }
 
+function remoteBaseUrl() {
+  try {
+    if (/^https?:$/.test(location.protocol)) {
+      // From /famhub/ or /famhub/index.html -> /famhub/remote/ ; from /famhub/remote/ -> itself.
+      if (window.FAMHUB_REMOTE_ONLY) return new URL('./', location.href).href;
+      return new URL('remote/', location.href).href;
+    }
+  } catch (err) { /* fall through */ }
+  return `${REMOTE_APP_ORIGIN}/remote/`;
+}
+
 function remoteLinkForKey(key) {
-  return `${REMOTE_APP_ORIGIN}/#remote&key=${encodeURIComponent(key)}`;
+  // The room key stays in the URL hash only (never sent to a server, never in a query string).
+  return `${remoteBaseUrl()}#key=${encodeURIComponent(key)}`;
 }
 
 function consumeHashSyncKey() {
   const parsed = parseHubHash();
   if (isValidSyncKey(parsed.key)) persistSyncKey(parsed.key);
   if (parsed.key) {
-    const nextHash = parsed.isRemote || isRemoteView() ? '#remote' : '';
+    const nextHash = window.FAMHUB_REMOTE_ONLY ? '' : (parsed.isRemote || isRemoteView() ? '#remote' : '');
     try { history.replaceState(null, '', `${location.pathname}${location.search}${nextHash}`); } catch (err) { /* ignore */ }
   }
   return parsed.isRemote || isRemoteView();
@@ -5052,10 +5065,12 @@ function dismissedCount() {
 }
 
 function rerenderDismissedViews() {
-  renderTasks();
-  renderEvents();
-  renderOverview();
-  if (typeof renderCalendarFlyout === 'function') renderCalendarFlyout();
+  if (!window.FAMHUB_REMOTE_ONLY) {
+    renderTasks();
+    renderEvents();
+    renderOverview();
+    if (typeof renderCalendarFlyout === 'function') renderCalendarFlyout();
+  }
   renderRemoteControls();
   renderSyncSettings();
 }
@@ -5679,10 +5694,7 @@ function bindRemoteControls() {
   on('btn-remote-refresh', () => sendRemoteCommand('refresh', { action: 'data' }));
   on('btn-remote-update', () => sendRemoteCommand('refresh', { action: 'update' }));
   on('btn-remote-restore', () => restoreAllDismissed());
-  on('btn-remote-dashboard', () => {
-    location.hash = '';
-    location.reload();
-  });
+  on('btn-remote-reload', () => { refreshRemoteApp(); });
   const form = document.getElementById('remote-pair-form');
   if (form) {
     form.addEventListener('submit', (e) => {
@@ -5765,6 +5777,7 @@ function attachTestHook() {
     enterSleep,
     wakeFromSleep,
     isRemoteView,
+    remoteLinkForKey,
     isWallReceiver,
     setWallReceiver,
     shouldPlayLocalMedia,
@@ -6007,7 +6020,8 @@ if (nextPhotoBtn) nextPhotoBtn.onclick = () => setPhoto(photoIdx + 1);
 const nextQuoteBtn = document.getElementById('btn-next-quote');
 if (nextQuoteBtn) nextQuoteBtn.onclick = () => setQuote(quoteIdx + 1);
 
-document.getElementById('task-form').onsubmit = (e) => {
+const taskFormEl = document.getElementById('task-form');
+if (taskFormEl) taskFormEl.onsubmit = (e) => {
   e.preventDefault();
   const input = document.getElementById('task-input');
   if (!input.value.trim()) return;
@@ -6016,19 +6030,23 @@ document.getElementById('task-form').onsubmit = (e) => {
   saveTasks();
 };
 
-document.getElementById('btn-clear-done').onclick = () => {
+const clearDoneBtn = document.getElementById('btn-clear-done');
+if (clearDoneBtn) clearDoneBtn.onclick = () => {
   tasks = tasks.filter(t => !t.done);
   saveTasks();
 };
 
 const modal = document.getElementById('event-modal');
-document.getElementById('btn-add-event').onclick = () => {
+const addEventBtn = document.getElementById('btn-add-event');
+if (addEventBtn) addEventBtn.onclick = () => {
   document.getElementById('event-date').value = new Date().toISOString().split('T')[0];
   modal.showModal();
 };
-document.getElementById('btn-cancel-event').onclick = () => modal.close();
+const cancelEventBtn = document.getElementById('btn-cancel-event');
+if (cancelEventBtn) cancelEventBtn.onclick = () => modal.close();
 
-document.getElementById('event-form').onsubmit = (e) => {
+const eventFormEl = document.getElementById('event-form');
+if (eventFormEl) eventFormEl.onsubmit = (e) => {
   e.preventDefault();
   events.push({
     id: Date.now(),
@@ -6416,13 +6434,31 @@ function toggleSettings() {
   else openSettings();
 }
 
+async function refreshRemoteApp() {
+  // Reloads the phone remote itself (not the wall tablet): drop remote caches, update its SW, reload.
+  try {
+    if (window.caches && typeof caches.keys === 'function') {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key.startsWith('famhub-remote-')).map((key) => caches.delete(key)));
+    }
+    if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.filter((reg) => /\/remote\/$/.test(String(reg.scope || ''))).map((reg) => {
+        try { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (err) { /* ignore */ }
+        return reg.update ? reg.update() : Promise.resolve();
+      }));
+    }
+  } catch (err) { /* still reload */ }
+  window.location.reload();
+}
+
 async function refreshAppUpdate(options = {}) {
   const reload = options.reload !== false;
   try {
     if (window.caches && typeof caches.keys === 'function') {
       const keys = await caches.keys();
       await Promise.all(keys
-        .filter((key) => key !== DAILY_VIDEO_CACHE && key !== STATIC_CACHE_NAME)
+        .filter((key) => key !== DAILY_VIDEO_CACHE && key !== STATIC_CACHE_NAME && !key.startsWith('famhub-remote-'))
         .map((key) => caches.delete(key)));
     }
     if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
@@ -6904,45 +6940,51 @@ function initSettings() {
 }
 
 // Boot
-updateClock();
-setInterval(updateClock, 1000);
-setPhoto(0);
-startPhotoCycle();
-setQuote(quoteIdx);
-renderEvents();
-renderTasks();
-renderRepos();
-routines = mergeRoutines(routines);
-renderRoutines();
-renderMenu();
-renderCountdowns();
-renderWeather();
-renderOverview();
-updateSyncStatus();
-initInsightPane();
-initClockFlyouts();
-initRadio();
-if (!isRemoteView()) {
-  initDisplayCare();
-  initArtAndPresence();
+if (window.FAMHUB_REMOTE_ONLY) {
+  // Phone Remote PWA (/remote/): no dashboard DOM, no photos, no audio, no tablet data.
+  document.documentElement.classList.add('is-remote');
+  renderAppVersion();
+} else {
+  updateClock();
+  setInterval(updateClock, 1000);
+  setPhoto(0);
+  startPhotoCycle();
+  setQuote(quoteIdx);
+  renderEvents();
+  renderTasks();
+  renderRepos();
+  routines = mergeRoutines(routines);
+  renderRoutines();
+  renderMenu();
+  renderCountdowns();
+  renderWeather();
+  renderOverview();
+  updateSyncStatus();
+  initInsightPane();
+  initClockFlyouts();
+  initRadio();
+  if (!isRemoteView()) {
+    initDisplayCare();
+    initArtAndPresence();
+  }
+  initHubMenus();
+  initLocalPhotos();
+  initMenuEditor();
+  initRoutinesForm();
+  initTimer();
+  initWeather();
+  initDailyWord();
+  initSettings();
+  initMealAnnouncements();
+  initSheetMenuSync();
 }
-initHubMenus();
-initLocalPhotos();
-initMenuEditor();
-initRoutinesForm();
-initTimer();
-initWeather();
-initDailyWord();
-initSettings();
-initMealAnnouncements();
-initSheetMenuSync();
 initHubSync();
 attachTestHook();
 if (!isRemoteView()) loadRemoteData();
 if (!isRemoteView()) setInterval(loadRemoteData, DATA_REFRESH_MS);
 
-// Register Service Worker for Offline PWA Support
-if ('serviceWorker' in navigator) {
+// Register Service Worker for Offline PWA Support (the Remote PWA registers its own ./sw.js from remote/index.html)
+if ('serviceWorker' in navigator && !window.FAMHUB_REMOTE_ONLY) {
   const hubTest = (() => {
     try { return new URLSearchParams(window.location.search).has('hubtest'); }
     catch (err) { return false; }

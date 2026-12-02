@@ -3149,3 +3149,30 @@ body.is-remote .radio-tap-prompt {
   color: #e0b25a;
   font-weight: 600;
 }
+
+/* Remote PWA polish */
+a.remote-link { text-decoration: none; display: inline-flex; align-items: center; }
+.remote-version {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  vertical-align: middle;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #9ec1ff;
+  border: 1px solid rgba(158, 193, 255, 0.35);
+  border-radius: 999px;
+}
+.remote-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+.remote-btn-quiet {
+  flex: 0 0 auto;
+  background: transparent;
+  color: #9ec1ff;
+  border-color: rgba(158, 193, 255, 0.35);
+}
