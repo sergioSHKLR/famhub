@@ -1,89 +1,61 @@
 {
-  "updatedAt": "2026-12-02T09:15:00-03:00",
+  "updatedAt": "2026-12-05T09:20:00-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
     {
       "id": 1,
-      "date": "2026-12-02",
-      "time": "all-day",
-      "title": "CubeSmart due today",
-      "color": "#e05252"
-    },
-    {
-      "id": 2,
-      "date": "2026-12-02",
-      "time": "all-day",
-      "title": "USAA Renters & Auto due",
-      "color": "#e05252"
-    },
-    {
-      "id": 3,
-      "date": "2026-12-03",
-      "time": "all-day",
-      "title": "Progressive due",
-      "color": "#e05252"
-    },
-    {
-      "id": 4,
-      "date": "2026-12-03",
-      "time": "all-day",
-      "title": "USAA Life due",
-      "color": "#e05252"
-    },
-    {
-      "id": 5,
-      "date": "2026-12-04",
-      "time": "all-day",
-      "title": "Come and See due",
-      "color": "#e05252"
-    },
-    {
-      "id": 6,
-      "date": "2026-12-04",
-      "time": "all-day",
-      "title": "Academy Payday",
-      "color": "#2e7d32"
-    },
-    {
-      "id": 7,
       "date": "2026-12-07",
       "time": "20:00",
       "title": "VFW Meeting"
     },
     {
-      "id": 8,
+      "id": 2,
       "date": "2026-12-08",
       "time": "all-day",
       "title": "USAA Visa due",
+      "color": "#e05252"
+    },
+    {
+      "id": 3,
+      "date": "2026-12-17",
+      "time": "11:00",
+      "title": "Book hitch AUS → Rosenberg"
+    },
+    {
+      "id": 4,
+      "date": "2026-12-17",
+      "time": "12:00",
+      "title": "Sign up Rhythm power"
+    },
+    {
+      "id": 5,
+      "date": "2026-12-18",
+      "time": "all-day",
+      "title": "Academy Payday",
+      "color": "#2e7d32"
+    },
+    {
+      "id": 6,
+      "date": "2026-12-19",
+      "time": "all-day",
+      "title": "Google Fi due",
       "color": "#e05252"
     }
   ],
   "tasks": [
     {
       "id": 1,
-      "text": "CubeSmart due today",
-      "done": false,
-      "color": "#e05252"
-    },
-    {
-      "id": 2,
-      "text": "USAA Renters & Auto due today",
-      "done": false,
-      "color": "#e05252"
-    },
-    {
-      "id": 3,
       "text": "Follow up on parking passcode",
       "done": false
     },
     {
-      "id": 4,
+      "id": 2,
       "text": "Confirm Hover librus.app renewal (due 27 Nov; no confirmation email)",
       "done": false,
       "color": "#e05252"
     },
     {
-      "id": 5,
+      "id": 3,
       "text": "myPay password expires 27 Dec",
       "done": false,
       "color": "#e05252"
@@ -91,52 +63,52 @@
   ],
   "repos": [
     {
+      "name": "nametag",
+      "lastPush": "2026-12-02T18:04:21Z",
+      "daysIdle": 3,
+      "color": "#e879c8"
+    },
+    {
       "name": "famhub",
-      "lastPush": "2026-12-02T11:18:42Z",
-      "daysIdle": 0,
+      "lastPush": "2026-12-02T15:48:02Z",
+      "daysIdle": 3,
       "color": "#6ea8fe"
     },
     {
-      "name": "nametag",
-      "lastPush": "2026-11-30T13:22:20Z",
-      "daysIdle": 2,
-      "color": "#e879c8"
+      "name": "shadowbox",
+      "lastPush": "2026-12-01T13:32:00Z",
+      "daysIdle": 4,
+      "color": "#a78bfa"
     },
     {
       "name": "rov",
       "lastPush": "2026-11-23T10:10:39Z",
-      "daysIdle": 9,
+      "daysIdle": 12,
       "color": "#38bdf8"
+    },
+    {
+      "name": "remote",
+      "lastPush": "2026-11-22T16:55:50Z",
+      "daysIdle": 13,
+      "color": "#90a4bf"
     },
     {
       "name": "doutrina",
       "lastPush": "2026-11-22T16:31:56Z",
-      "daysIdle": 10,
+      "daysIdle": 13,
       "color": "#2dd4bf"
     },
     {
       "name": "librus",
       "lastPush": "2026-11-22T16:31:51Z",
-      "daysIdle": 10,
+      "daysIdle": 13,
       "color": "#fb923c"
     },
     {
       "name": "librus-shell",
       "lastPush": "2026-11-22T16:31:24Z",
-      "daysIdle": 10,
+      "daysIdle": 13,
       "color": "#e8b86d"
-    },
-    {
-      "name": "remote",
-      "lastPush": "2026-11-22T16:55:50Z",
-      "daysIdle": 10,
-      "color": "#90a4bf"
-    },
-    {
-      "name": "shadowbox",
-      "lastPush": "2026-11-22T16:31:27Z",
-      "daysIdle": 10,
-      "color": "#a78bfa"
     }
   ],
   "weather": {
