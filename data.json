@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T09:20:00-03:00",
+  "updatedAt": "2026-12-05T13:15:00-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
     {
@@ -63,16 +63,16 @@
   ],
   "repos": [
     {
+      "name": "famhub",
+      "lastPush": "2026-12-05T16:11:13Z",
+      "daysIdle": 0,
+      "color": "#6ea8fe"
+    },
+    {
       "name": "nametag",
       "lastPush": "2026-12-02T18:04:21Z",
       "daysIdle": 3,
       "color": "#e879c8"
-    },
-    {
-      "name": "famhub",
-      "lastPush": "2026-12-02T15:48:02Z",
-      "daysIdle": 3,
-      "color": "#6ea8fe"
     },
     {
       "name": "shadowbox",
