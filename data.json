@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06T13:15:00-03:00",
+  "updatedAt": "2026-12-07T09:15:00-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
     {
@@ -65,55 +65,61 @@
       "text": "myPay password expires 27 Dec",
       "done": false,
       "color": "#e05252"
+    },
+    {
+      "id": 4,
+      "text": "USAA insurance bill available",
+      "done": false,
+      "color": "#e05252"
     }
   ],
   "repos": [
     {
       "name": "famhub",
       "lastPush": "2026-12-05T16:11:13Z",
-      "daysIdle": 1,
+      "daysIdle": 2,
       "color": "#6ea8fe"
     },
     {
       "name": "nametag",
       "lastPush": "2026-12-02T18:04:21Z",
-      "daysIdle": 4,
+      "daysIdle": 5,
       "color": "#e879c8"
     },
     {
       "name": "shadowbox",
       "lastPush": "2026-12-01T13:32:00Z",
-      "daysIdle": 5,
+      "daysIdle": 6,
       "color": "#a78bfa"
     },
     {
       "name": "rov",
       "lastPush": "2026-11-23T10:10:39Z",
-      "daysIdle": 13,
+      "daysIdle": 14,
       "color": "#38bdf8"
     },
     {
       "name": "remote",
       "lastPush": "2026-11-22T16:55:50Z",
-      "daysIdle": 14,
+      "daysIdle": 15,
       "color": "#90a4bf"
     },
     {
       "name": "doutrina",
       "lastPush": "2026-11-22T16:31:56Z",
-      "daysIdle": 14,
+      "daysIdle": 15,
       "color": "#2dd4bf"
     },
     {
       "name": "librus",
       "lastPush": "2026-11-22T16:31:51Z",
-      "daysIdle": 14,
+      "daysIdle": 15,
       "color": "#fb923c"
     },
     {
       "name": "librus-shell",
       "lastPush": "2026-11-22T16:31:24Z",
-      "daysIdle": 14,
+      "daysIdle": 15,
       "color": "#e8b86d"
     }
   ],
