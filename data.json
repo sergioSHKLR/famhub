@@ -1,12 +1,19 @@
 {
-  "updatedAt": "2026-12-08T13:10:00-03:00",
+  "updatedAt": "2026-12-09T09:15:00-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
     {
-      "id": 2,
-      "date": "2026-12-08",
+      "id": 9,
+      "date": "2026-12-10",
       "time": "all-day",
-      "title": "USAA Visa due",
+      "title": "Condo boleto due",
+      "color": "#e05252"
+    },
+    {
+      "id": 10,
+      "date": "2026-12-15",
+      "time": "all-day",
+      "title": "Condo boleto due",
       "color": "#e05252"
     },
     {
@@ -76,51 +83,51 @@
   ],
   "repos": [
     {
-      "name": "shadowbox",
-      "lastPush": "2026-12-08T14:20:45Z",
-      "daysIdle": 0,
-      "color": "#a78bfa"
-    },
-    {
       "name": "doutrina",
-      "lastPush": "2026-12-08T13:35:31Z",
-      "daysIdle": 0,
+      "lastPush": "2026-12-08T19:03:04Z",
+      "daysIdle": 1,
       "color": "#2dd4bf"
     },
     {
       "name": "librus",
-      "lastPush": "2026-12-08T13:35:30Z",
-      "daysIdle": 0,
+      "lastPush": "2026-12-08T19:03:04Z",
+      "daysIdle": 1,
       "color": "#fb923c"
     },
     {
       "name": "librus-shell",
-      "lastPush": "2026-12-08T13:35:01Z",
-      "daysIdle": 0,
+      "lastPush": "2026-12-08T19:02:24Z",
+      "daysIdle": 1,
       "color": "#e8b86d"
     },
     {
-      "name": "nametag",
-      "lastPush": "2026-12-07T23:55:57Z",
+      "name": "shadowbox",
+      "lastPush": "2026-12-08T14:20:45Z",
       "daysIdle": 1,
+      "color": "#a78bfa"
+    },
+    {
+      "name": "nametag",
+      "lastPush": "2026-12-07T23:55:55Z",
+      "daysIdle": 2,
       "color": "#e879c8"
     },
     {
       "name": "famhub",
       "lastPush": "2026-12-05T16:11:13Z",
-      "daysIdle": 3,
+      "daysIdle": 4,
       "color": "#6ea8fe"
     },
     {
       "name": "rov",
-      "lastPush": "2026-11-23T10:10:39Z",
-      "daysIdle": 15,
+      "lastPush": "2026-11-23T10:10:38Z",
+      "daysIdle": 16,
       "color": "#38bdf8"
     },
     {
       "name": "remote",
-      "lastPush": "2026-11-22T16:55:50Z",
-      "daysIdle": 16,
+      "lastPush": "2026-11-22T16:55:49Z",
+      "daysIdle": 17,
       "color": "#90a4bf"
     }
   ],
