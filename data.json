@@ -1,14 +1,7 @@
 {
-  "updatedAt": "2026-12-09T13:15:00-03:00",
+  "updatedAt": "2026-12-10T09:11:43-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
-    {
-      "id": 9,
-      "date": "2026-12-10",
-      "time": "all-day",
-      "title": "Condo boleto due",
-      "color": "#e05252"
-    },
     {
       "id": 10,
       "date": "2026-12-15",
@@ -85,49 +78,49 @@
     {
       "name": "doutrina",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 1,
+      "daysIdle": 2,
       "color": "#2dd4bf"
     },
     {
       "name": "librus",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 1,
+      "daysIdle": 2,
       "color": "#fb923c"
     },
     {
       "name": "librus-shell",
       "lastPush": "2026-12-08T19:02:24Z",
-      "daysIdle": 1,
+      "daysIdle": 2,
       "color": "#e8b86d"
     },
     {
       "name": "shadowbox",
       "lastPush": "2026-12-08T14:20:45Z",
-      "daysIdle": 1,
+      "daysIdle": 2,
       "color": "#a78bfa"
     },
     {
       "name": "nametag",
       "lastPush": "2026-12-07T23:55:55Z",
-      "daysIdle": 2,
+      "daysIdle": 3,
       "color": "#e879c8"
     },
     {
       "name": "famhub",
-      "lastPush": "2026-12-05T16:11:13Z",
-      "daysIdle": 4,
+      "lastPush": "2026-12-02T15:48:02Z",
+      "daysIdle": 8,
       "color": "#6ea8fe"
     },
     {
       "name": "rov",
       "lastPush": "2026-11-23T10:10:38Z",
-      "daysIdle": 16,
+      "daysIdle": 17,
       "color": "#38bdf8"
     },
     {
       "name": "remote",
       "lastPush": "2026-11-22T16:55:49Z",
-      "daysIdle": 17,
+      "daysIdle": 18,
       "color": "#90a4bf"
     }
   ],
