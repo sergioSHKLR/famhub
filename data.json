@@ -1,14 +1,7 @@
 {
-  "updatedAt": "2026-12-10T09:11:43-03:00",
+  "updatedAt": "2026-12-10T13:15:00-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
-    {
-      "id": 10,
-      "date": "2026-12-15",
-      "time": "all-day",
-      "title": "Condo boleto due",
-      "color": "#e05252"
-    },
     {
       "id": 3,
       "date": "2026-12-17",
