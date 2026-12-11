@@ -97,7 +97,7 @@
           </div>
         </button>
 
-        <div class="quote-block" id="insight-pane" role="button" tabindex="0" aria-label="Cycle quote, outlook, projects, and overview">
+        <div class="quote-block" id="insight-pane" role="button" tabindex="0" aria-label="Cycle quote, outlook, projects, overview, and activity">
           <div class="insight-slides">
             <div class="insight-slide is-active" data-slide="quote" id="slide-quote">
               <p id="quote-text">"Simplicity is about subtracting the obvious and adding the meaningful."</p>
@@ -117,6 +117,10 @@
             <div class="insight-slide" data-slide="overview" id="slide-overview">
               <div class="slide-label">OVERVIEW</div>
               <ul id="overview-list" class="overview-list"></ul>
+            </div>
+            <div class="insight-slide" data-slide="activity" id="slide-activity">
+              <div class="slide-label">ACTIVITY</div>
+              <div id="activity-body" class="activity-body is-empty"></div>
             </div>
           </div>
           <div class="slide-dots" id="slide-dots"></div>
@@ -139,7 +143,7 @@
               <span class="sync-dot" aria-hidden="true"></span>
               <span id="sync-label">Waiting for sync</span>
             </span>
-            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v28</span>
+            <span id="app-version-badge" class="app-version-badge" title="Famhub version">v29</span>
           </div>
           <div class="controls">
             <div class="hub-menu" id="art-menu-wrap">
@@ -326,7 +330,7 @@
       <div class="settings-body">
         <section class="settings-section" id="settings-version-section">
           <h4>App Version &amp; Update</h4>
-          <div id="settings-app-version" class="settings-version">Famhub v28</div>
+          <div id="settings-app-version" class="settings-version">Famhub v29</div>
           <button type="button" id="btn-app-update">Refresh / Update App</button>
         </section>
         <section class="settings-section" id="settings-presence-section">
@@ -354,6 +358,7 @@
             <button type="button" id="btn-sync-enable">Enable Sync &amp; Generate Key</button>
             <button type="button" id="btn-sync-copy-key">Copy Key</button>
             <button type="button" id="btn-sync-copy-link">Copy Remote Link</button>
+            <button type="button" id="btn-sync-copy-hc" title="Webhook URL for the Health Connect to Webhook Android app" hidden>Copy Health Webhook</button>
             <button type="button" id="btn-sync-reset">Reset Key</button>
           </div>
           <form id="sync-key-form" class="settings-sync-form">

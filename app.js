@@ -1,4 +1,4 @@
-const APP_VERSION = 'v28';
+const APP_VERSION = 'v29';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
@@ -1072,6 +1072,494 @@ function renderOverview() {
   });
 }
 
+// --- ACTIVITY SLIDE (Health Connect to Webhook → /rooms/<key>/hc) ---
+// Source app: mcnaveen/health-connect-webhook. Each webhook POST is one JSON object
+// ({timestamp, app_version, timezone, steps:[{count,start_time,end_time,metadata}], distance:[{meters,..}],
+//  exercise:[{type,start_time,end_time,duration_seconds,distance_meters,steps}], active_calories:[{calories,..}],
+//  deleted:[{type,id}]}). Firebase stores a POST as {"<pushId>": payload, ...} and a PUT as the payload itself;
+// both shapes are accepted. Health data is kept in memory only (never written to localStorage).
+const HC_ACTIVE_STEPS = 2500;
+const HC_DAYS = 14;
+const HC_MIN_SESSION_SEC = 300;
+const HC_LONG_RECORD_MS = 20 * 3600 * 1000;
+const HC_REFRESH_MS = 60 * 1000;
+const HC_KEYS = {
+  steps: ['steps', 'stepsrecord', 'stepscount', 'stepcount', 'stepsrecords'],
+  distance: ['distance', 'distancerecord', 'distancerecords', 'distancemeters'],
+  exercise: ['exercise', 'exercises', 'exercisesession', 'exercisesessions', 'exerciserecord', 'workout', 'workouts', 'walk', 'walks', 'walking', 'session', 'sessions'],
+  calories: ['activecalories', 'activecaloriesburned', 'activecaloriesburnedrecord', 'activecalorie']
+};
+const HC_ALL_KEYS = new Set([].concat(HC_KEYS.steps, HC_KEYS.distance, HC_KEYS.exercise, HC_KEYS.calories, ['deleted', 'totalcalories']));
+let hcRoot = null;
+let hcRenderTimer = null;
+let hcRefreshTimer = null;
+
+function hcNorm(key) {
+  return String(key).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function hcIsObj(v) {
+  return v != null && typeof v === 'object' && !Array.isArray(v);
+}
+
+function hcLooksLikePayload(node) {
+  if (!hcIsObj(node)) return false;
+  const keys = Object.keys(node).map(hcNorm);
+  if (keys.some((k) => HC_ALL_KEYS.has(k))) return true;
+  return keys.includes('timestamp') && keys.includes('appversion');
+}
+
+function hcCollectPayloads(node, out, depth) {
+  if (node == null || typeof node !== 'object' || depth > 4) return out;
+  if (Array.isArray(node)) {
+    node.forEach((child) => hcCollectPayloads(child, out, depth + 1));
+    return out;
+  }
+  if (hcLooksLikePayload(node)) {
+    out.push(node);
+    return out;
+  }
+  Object.keys(node).forEach((k) => hcCollectPayloads(node[k], out, depth + 1));
+  return out;
+}
+
+function hcField(rec, names) {
+  if (!hcIsObj(rec)) return undefined;
+  const wanted = names.map(hcNorm);
+  const keys = Object.keys(rec);
+  for (let i = 0; i < wanted.length; i += 1) {
+    const hit = keys.find((k) => hcNorm(k) === wanted[i]);
+    if (hit !== undefined && rec[hit] != null && rec[hit] !== '') return rec[hit];
+  }
+  return undefined;
+}
+
+function hcNum(rec, names) {
+  let v = hcField(rec, names);
+  if (hcIsObj(v)) v = hcField(v, ['value', 'count', 'meters', 'inMeters', 'kilocalories', 'seconds']);
+  if (typeof v === 'string') v = Number(v.replace(/,/g, ''));
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+function hcTimeMs(v) {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return v > 1e12 ? v : (v > 1e9 ? v * 1000 : null);
+  if (hcIsObj(v)) return hcTimeMs(hcField(v, ['time', 'instant', 'iso', 'dateTime']));
+  const ms = Date.parse(String(v));
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function hcList(value) {
+  if (value == null) return [];
+  if (Array.isArray(value)) return value.filter(hcIsObj);
+  if (hcIsObj(value)) {
+    if (hcField(value, ['start_time', 'startTime', 'start', 'count', 'meters', 'time']) !== undefined) return [value];
+    return Object.keys(value).map((k) => value[k]).filter(hcIsObj);
+  }
+  return [];
+}
+
+function hcDurationSec(rec, startMs, endMs) {
+  const sec = hcNum(rec, ['duration_seconds', 'durationSeconds', 'duration_sec', 'seconds']);
+  if (sec != null) return sec;
+  const min = hcNum(rec, ['duration_minutes', 'durationMinutes', 'minutes', 'duration_min']);
+  if (min != null) return min * 60;
+  const raw = hcField(rec, ['duration']);
+  if (typeof raw === 'number') return raw;
+  if (typeof raw === 'string') {
+    const m = raw.match(/^P?T?(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
+    if (m && (m[1] || m[2] || m[3])) return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+    const n = Number(raw);
+    if (Number.isFinite(n)) return n;
+  }
+  if (startMs != null && endMs != null && endMs > startMs) return (endMs - startMs) / 1000;
+  return null;
+}
+
+function hcDistanceMeters(rec) {
+  const m = hcNum(rec, ['meters', 'distance_meters', 'distanceMeters', 'meter', 'inMeters']);
+  if (m != null) return m;
+  const km = hcNum(rec, ['kilometers', 'km', 'distance_km', 'distanceKm', 'inKilometers']);
+  if (km != null) return km * 1000;
+  const mi = hcNum(rec, ['miles', 'distance_miles', 'inMiles']);
+  if (mi != null) return mi * 1609.344;
+  const raw = hcNum(rec, ['distance', 'value']);
+  if (raw == null) return null;
+  const unit = String(hcField(rec, ['unit', 'units']) || '').toLowerCase();
+  if (unit === 'km' || unit === 'kilometers' || unit === 'kilometres') return raw * 1000;
+  if (unit === 'mi' || unit === 'miles') return raw * 1609.344;
+  return raw;
+}
+
+function hcLocalDayKey(d) {
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function hcZoneDayKey(ms, tz) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ms));
+    const get = (t) => (parts.find((p) => p.type === t) || {}).value;
+    return `${get('year')}-${get('month')}-${get('day')}`;
+  } catch (err) {
+    return null;
+  }
+}
+
+// Local calendar day of a record start. Prefers the phone's own offset (metadata / ISO offset / payload zone),
+// then the tablet's local zone. UTC-midnight daily buckets keep their UTC date.
+function hcDayKey(raw, ms, rec, tz, isLong) {
+  const meta = hcIsObj(rec.metadata) ? rec.metadata : {};
+  const off = hcNum(meta, ['start_zone_offset_seconds', 'zone_offset_seconds']);
+  if (off != null) return new Date(ms + off * 1000).toISOString().slice(0, 10);
+  if (typeof raw === 'string') {
+    const lit = raw.match(/^(\d{4}-\d{2}-\d{2})T[\d:.]+([+-]\d{2}:?\d{2})$/);
+    if (lit) return lit[1];
+    const utcMidnight = /^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.0+)?Z$/.exec(raw);
+    if (utcMidnight && isLong) return utcMidnight[1];
+  }
+  if (tz && tz !== 'UTC' && tz !== 'Z') {
+    const z = hcZoneDayKey(ms, tz);
+    if (z) return z;
+  }
+  return hcLocalDayKey(new Date(ms));
+}
+
+function hcParseRecords(root) {
+  const payloads = hcCollectPayloads(root, [], 0).map((p, i) => ({ p, i, ts: hcTimeMs(hcField(p, ['timestamp'])) || 0 }));
+  payloads.sort((a, b) => (a.ts - b.ts) || (a.i - b.i));
+  const records = { steps: new Map(), distance: new Map(), exercise: new Map(), calories: new Map() };
+  const deleted = new Set();
+  const tupleIndex = {};
+  let latestSync = 0;
+  let relevant = 0;
+  payloads.forEach(({ p, ts, i }) => {
+    if (ts > latestSync) latestSync = ts;
+    const tz = String(hcField(p, ['timezone', 'time_zone', 'tz']) || '');
+    hcList(hcField(p, ['deleted'])).forEach((d) => {
+      const id = hcField(d, ['id', 'record_id']);
+      if (id != null) deleted.add(String(id));
+    });
+    Object.keys(HC_KEYS).forEach((kind) => {
+      Object.keys(p).forEach((k) => {
+        if (!HC_KEYS[kind].includes(hcNorm(k))) return;
+        hcList(p[k]).forEach((rec, j) => {
+          const meta = hcIsObj(rec.metadata) ? rec.metadata : {};
+          const id = hcField(meta, ['id']) ?? hcField(rec, ['id', 'record_id', 'uid']);
+          const startRaw = hcField(rec, ['start_time', 'startTime', 'start', 'startDate', 'time', 'timestamp', 'date']);
+          const endRaw = hcField(rec, ['end_time', 'endTime', 'end', 'endDate']);
+          const startMs = hcTimeMs(startRaw);
+          const endMs = hcTimeMs(endRaw);
+          if (startMs == null) return;
+          const hasId = id != null && id !== '';
+          const tuple = `${kind}|${startMs}|${endMs == null ? '' : endMs}`;
+          // Identity: record id; id-less records (aggregates) fall back to type+start+end, and an
+          // id-less record never double-counts an id'd record covering the same interval.
+          let key = hasId ? `${kind}|id|${id}` : (tupleIndex[tuple] || tuple);
+          const version = hcTimeMs(hcField(meta, ['last_modified_time', 'lastModifiedTime'])) || 0;
+          const order = ts * 1000 + i + j * 0.001;
+          if (hasId && tupleIndex[tuple] && tupleIndex[tuple] !== key && !records[kind].get(tupleIndex[tuple]).id) {
+            records[kind].delete(tupleIndex[tuple]);
+          }
+          const prev = records[kind].get(key);
+          if (prev && (prev.version > version || (prev.version === version && prev.order > order))) return;
+          records[kind].set(key, { rec, id: hasId ? String(id) : null, startRaw, startMs, endMs, tz, version, order });
+          tupleIndex[tuple] = key;
+          relevant += 1;
+        });
+      });
+    });
+  });
+  deleted.forEach((id) => {
+    Object.keys(records).forEach((kind) => {
+      [...records[kind].entries()].forEach(([key, r]) => { if (r.id === id) records[kind].delete(key); });
+    });
+  });
+  return { records, latestSync, payloadCount: payloads.length, relevant };
+}
+
+function computeActivity(root, nowDate) {
+  const now = nowDate instanceof Date ? nowDate : new Date();
+  const parsed = hcParseRecords(root);
+  const { records } = parsed;
+  const byDay = {};
+  const day = (key) => {
+    if (!byDay[key]) byDay[key] = { steps: 0, stepsLong: 0, distM: 0, distLong: 0, kcal: 0, kcalLong: 0, sessions: 0, activeMin: 0, sessSteps: 0, sessDist: 0 };
+    return byDay[key];
+  };
+  const dur = (r) => (r.endMs != null ? r.endMs - r.startMs : 0);
+  records.steps.forEach((r) => {
+    const n = hcNum(r.rec, ['count', 'value', 'steps', 'step_count', 'stepCount', 'total']);
+    if (n == null || n < 0) return;
+    const long = dur(r) >= HC_LONG_RECORD_MS;
+    const d = day(hcDayKey(r.startRaw, r.startMs, r.rec, r.tz, long));
+    if (long) d.stepsLong = Math.max(d.stepsLong, n); else d.steps += n;
+  });
+  records.distance.forEach((r) => {
+    const m = hcDistanceMeters(r.rec);
+    if (m == null || m < 0) return;
+    const long = dur(r) >= HC_LONG_RECORD_MS;
+    const d = day(hcDayKey(r.startRaw, r.startMs, r.rec, r.tz, long));
+    if (long) d.distLong = Math.max(d.distLong, m); else d.distM += m;
+  });
+  records.calories.forEach((r) => {
+    const c = hcNum(r.rec, ['calories', 'kcal', 'kilocalories', 'energy', 'value']);
+    if (c == null || c < 0) return;
+    const long = dur(r) >= HC_LONG_RECORD_MS;
+    const d = day(hcDayKey(r.startRaw, r.startMs, r.rec, r.tz, long));
+    if (long) d.kcalLong = Math.max(d.kcalLong, c); else d.kcal += c;
+  });
+  records.exercise.forEach((r) => {
+    const sec = hcDurationSec(r.rec, r.startMs, r.endMs);
+    if (sec != null && sec < HC_MIN_SESSION_SEC) return;
+    const d = day(hcDayKey(r.startRaw, r.startMs, r.rec, r.tz, false));
+    d.sessions += 1;
+    d.activeMin += sec != null ? sec / 60 : 0;
+    d.sessSteps += hcNum(r.rec, ['steps', 'step_count']) || 0;
+    d.sessDist += hcNum(r.rec, ['distance_meters', 'distanceMeters', 'meters']) || 0;
+  });
+
+  const keys = Object.keys(byDay).sort();
+  const firstKey = keys[0] || null;
+  const cells = [];
+  for (let i = HC_DAYS - 1; i >= 0; i -= 1) {
+    const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const key = hcLocalDayKey(dt);
+    const d = byDay[key];
+    const tracked = Boolean(firstKey && key >= firstKey);
+    const steps = d ? Math.round(Math.max(d.steps, d.stepsLong, d.sessSteps)) : 0;
+    const distM = d ? Math.max(d.distM, d.distLong, d.sessDist) : 0;
+    const sessions = d ? d.sessions : 0;
+    const active = tracked && (steps >= HC_ACTIVE_STEPS || sessions > 0);
+    cells.push({
+      key, dow: dt.getDay(), dom: dt.getDate(), tracked, steps, distM, kcal: d ? Math.round(Math.max(d.kcal, d.kcalLong)) : 0,
+      sessions, activeMin: d ? Math.round(d.activeMin) : 0, active, hasData: Boolean(d), isToday: i === 0
+    });
+  }
+  const today = cells[cells.length - 1];
+  const trackedCells = cells.filter((c) => c.tracked);
+  const activeDays = trackedCells.filter((c) => c.active).length;
+  const inactiveDays = trackedCells.length - activeDays;
+  const countBack = (fromIdx, pred) => {
+    let n = 0;
+    for (let i = fromIdx; i >= 0 && cells[i].tracked && pred(cells[i]); i -= 1) n += 1;
+    return n;
+  };
+  const last = cells.length - 1;
+  let lastActiveAgo = null;
+  for (let i = last; i >= 0; i -= 1) {
+    if (cells[i].tracked && cells[i].active) { lastActiveAgo = last - i; break; }
+  }
+  const streak = today.active ? countBack(last, (c) => c.active) : countBack(last - 1, (c) => c.active);
+  const last7 = cells.slice(-7).filter((c) => c.tracked);
+  const avgSteps7 = last7.length ? Math.round(last7.reduce((s, c) => s + c.steps, 0) / last7.length) : 0;
+  const avgKm7 = last7.length ? last7.reduce((s, c) => s + c.distM, 0) / last7.length / 1000 : 0;
+  return {
+    hasData: parsed.relevant > 0 && trackedCells.length > 0,
+    payloadCount: parsed.payloadCount,
+    latestSync: parsed.latestSync,
+    cells, today, activeDays, inactiveDays, trackedDays: trackedCells.length,
+    streak, lastActiveAgo, avgSteps7, avgKm7,
+    dedupedCounts: { steps: records.steps.size, distance: records.distance.size, exercise: records.exercise.size, calories: records.calories.size }
+  };
+}
+
+function hcFmtInt(n) {
+  return Math.round(n).toLocaleString('en-US');
+}
+
+function hcAgoLabel(ms, now) {
+  if (!ms) return '';
+  const min = Math.max(0, Math.round(((now || Date.now()) - ms) / 60000));
+  if (min < 1) return 'synced just now';
+  if (min < 60) return `synced ${min}m ago`;
+  if (min < 1440) return `synced ${Math.round(min / 60)}h ago`;
+  return `synced ${Math.round(min / 1440)}d ago`;
+}
+
+function renderActivity() {
+  const host = document.getElementById('activity-body');
+  if (!host) return null;
+  const a = computeActivity(hcRoot, new Date());
+  host.innerHTML = '';
+  host.classList.toggle('is-empty', !a.hasData);
+  if (!a.hasData) {
+    const box = document.createElement('div');
+    box.className = 'activity-empty';
+    const title = document.createElement('div');
+    title.className = 'activity-empty-title';
+    title.textContent = 'Waiting for Health Connect sync';
+    const hint = document.createElement('div');
+    hint.className = 'activity-empty-hint';
+    hint.textContent = a.payloadCount ? 'Sync received · enable Steps in HC Webhook' : 'Settings → Copy Health Webhook URL';
+    box.append(title, hint);
+    host.appendChild(box);
+    return a;
+  }
+  const t = a.today;
+  const head = document.createElement('div');
+  head.className = 'activity-today';
+  const big = document.createElement('div');
+  big.className = 'activity-steps';
+  const num = document.createElement('span');
+  num.className = 'activity-steps-num';
+  num.textContent = hcFmtInt(t.steps);
+  const unit = document.createElement('span');
+  unit.className = 'activity-steps-unit';
+  unit.textContent = 'steps today';
+  big.append(num, unit);
+  const pill = document.createElement('span');
+  pill.className = `activity-pill ${t.active ? 'is-active' : 'is-inactive'}`;
+  pill.textContent = t.active ? 'Active today' : 'Inactive today';
+  head.append(big, pill);
+
+  const bits = [];
+  if (t.distM > 0) bits.push(`${(t.distM / 1000).toFixed(t.distM >= 10000 ? 1 : 2).replace(/\.?0+$/, '')} km`);
+  if (t.activeMin > 0) bits.push(`${hcFmtInt(t.activeMin)} min walk`);
+  if (t.kcal > 0) bits.push(`${hcFmtInt(t.kcal)} kcal`);
+  const meta = document.createElement('div');
+  meta.className = 'activity-meta';
+  const sync = hcAgoLabel(a.latestSync);
+  meta.textContent = [bits.join(' · ') || `Goal ${hcFmtInt(HC_ACTIVE_STEPS)} steps`, sync].filter(Boolean).join(' · ');
+
+  const strip = document.createElement('div');
+  strip.className = 'activity-strip';
+  strip.setAttribute('role', 'img');
+  strip.setAttribute('aria-label', `Last ${HC_DAYS} days: ${a.activeDays} active, ${a.inactiveDays} inactive`);
+  const scale = Math.max(HC_ACTIVE_STEPS * 2, ...a.cells.map((c) => c.steps));
+  strip.style.setProperty('--thr', String(Math.min(1, HC_ACTIVE_STEPS / scale).toFixed(3)));
+  a.cells.forEach((c) => {
+    const cell = document.createElement('div');
+    const state = !c.tracked ? 'is-untracked' : (c.active ? 'is-active' : 'is-inactive');
+    cell.className = `activity-day ${state}${c.isToday ? ' is-today' : ''}`;
+    cell.dataset.day = c.key;
+    cell.dataset.state = !c.tracked ? 'untracked' : (c.active ? 'active' : 'inactive');
+    cell.title = `${c.key}: ${hcFmtInt(c.steps)} steps${c.sessions ? ` · ${c.sessions} session${c.sessions > 1 ? 's' : ''}` : ''}`;
+    const wrap = document.createElement('span');
+    wrap.className = 'activity-barwrap';
+    const bar = document.createElement('span');
+    bar.className = 'activity-bar';
+    const h = c.tracked ? Math.max(c.active && c.steps < HC_ACTIVE_STEPS ? 28 : 8, Math.min(100, (c.steps / scale) * 100)) : 8;
+    bar.style.height = `${h.toFixed(0)}%`;
+    const lab = document.createElement('span');
+    lab.className = 'activity-dow';
+    lab.textContent = 'SMTWTFS'.charAt(c.dow);
+    wrap.appendChild(bar);
+    cell.append(wrap, lab);
+    strip.appendChild(cell);
+  });
+
+  const stats = document.createElement('div');
+  stats.className = 'activity-stats';
+  const tile = (value, label, cls) => {
+    const el = document.createElement('div');
+    el.className = `activity-stat${cls ? ` ${cls}` : ''}`;
+    const v = document.createElement('span');
+    v.className = 'activity-stat-value';
+    v.textContent = value;
+    const l = document.createElement('span');
+    l.className = 'activity-stat-label';
+    l.textContent = label;
+    el.append(v, l);
+    return el;
+  };
+  const span = a.trackedDays;
+  stats.appendChild(tile(`${a.activeDays} active · ${a.inactiveDays} inactive`, `Last ${span} days`, 'stat-days'));
+  if (t.active) {
+    stats.appendChild(tile(`${a.streak}d streak`, 'Walk streak', 'stat-streak is-good'));
+  } else if (a.lastActiveAgo === 1 && a.streak > 0) {
+    stats.appendChild(tile(`${a.streak}d streak`, 'Walk today to keep it', 'stat-streak is-warn'));
+  } else {
+    const gap = a.lastActiveAgo == null ? span : a.lastActiveAgo;
+    const ago = a.lastActiveAgo == null ? `No walk in ${span}d` : (a.lastActiveAgo === 1 ? 'Last walk yesterday' : `Last walk ${a.lastActiveAgo}d ago`);
+    stats.appendChild(tile(`${gap}d inactive`, ago, 'stat-streak is-warn'));
+  }
+  stats.appendChild(tile(hcFmtInt(a.avgSteps7), a.avgKm7 > 0.05 ? `7d avg · ${a.avgKm7.toFixed(1)} km` : '7-day avg', 'stat-avg'));
+  host.append(head, meta, strip, stats);
+  return a;
+}
+
+function scheduleActivityRender() {
+  if (hcRenderTimer) return;
+  hcRenderTimer = setTimeout(() => {
+    hcRenderTimer = null;
+    renderActivity();
+  }, 120);
+}
+
+function setHcRoot(value) {
+  hcRoot = value == null ? null : value;
+  scheduleActivityRender();
+}
+
+// Handles SSE events under /hc (sub is '' for /hc, '/-Oabc' for a push child, deeper for patches).
+function applyHcEvent(sub, data, isPatch) {
+  if (!sub || sub === '/') {
+    if (isPatch && data && typeof data === 'object' && hcIsObj(hcRoot)) {
+      let next = hcRoot;
+      Object.keys(data).forEach((k) => { next = assignPath(next, `/${k}`, data[k]); });
+      setHcRoot(next);
+    } else {
+      setHcRoot(data);
+    }
+    return;
+  }
+  if (isPatch && data && typeof data === 'object') {
+    let next = hcRoot;
+    Object.keys(data).forEach((k) => { next = assignPath(next, `${sub}/${k}`, data[k]); });
+    setHcRoot(next);
+  } else {
+    setHcRoot(assignPath(hcRoot, sub, data));
+  }
+}
+
+async function refreshHcSnapshot() {
+  if (isRemoteView() || !getSyncKey()) return null;
+  try {
+    const res = await fetch(`${roomUrl('hc')}?ts=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const value = await res.json();
+    setHcRoot(value);
+    return value;
+  } catch (err) {
+    return null;
+  }
+}
+
+function startHcRefresh() {
+  stopHcRefresh();
+  if (isRemoteView() || !getSyncKey()) return;
+  refreshHcSnapshot();
+  hcRefreshTimer = setInterval(() => { refreshHcSnapshot(); renderActivity(); }, HC_REFRESH_MS);
+}
+
+function stopHcRefresh() {
+  if (hcRefreshTimer) {
+    clearInterval(hcRefreshTimer);
+    hcRefreshTimer = null;
+  }
+}
+
+function healthWebhookUrl() {
+  const key = getSyncKey();
+  return key ? roomUrl('hc') : '';
+}
+
+async function copyHealthWebhook(btn) {
+  const url = healthWebhookUrl();
+  if (!url) return false;
+  const ok = await copyTextToClipboard(url);
+  if (btn) {
+    const label = btn.dataset.label || btn.textContent;
+    btn.dataset.label = label;
+    btn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+    clearTimeout(btn._hcTimer);
+    btn._hcTimer = setTimeout(() => { btn.textContent = label; }, 1600);
+  }
+  return ok;
+}
+
 // --- INSIGHT PANE ---
 function slideCount() {
   return document.querySelectorAll('.insight-slide').length;
@@ -1092,7 +1580,8 @@ function renderSlideDots() {
     quote: 'Show quote',
     outlook: 'Show outlook',
     repos: 'Show projects',
-    overview: 'Show overview'
+    overview: 'Show overview',
+    activity: 'Show activity'
   };
   host.innerHTML = '';
   document.querySelectorAll('.insight-slide').forEach((slide, i) => {
@@ -5282,6 +5771,7 @@ function stopSyncConnection(options = {}) {
 
 
 function stopSyncPoll() {
+  stopHcRefresh();
   if (syncPollTimer) {
     clearInterval(syncPollTimer);
     syncPollTimer = null;
@@ -5298,11 +5788,13 @@ async function pollRoomSnapshot() {
     // cannot hijack or stall behind the long-lived SSE connection.
     const base = roomUrl();
     if (!base) return null;
-    const url = `${base}${base.includes('?') ? '&' : '?'}print=pretty&ts=${Date.now()}`;
-    const res = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    // The room also holds /hc (Health Connect webhook history, which grows). Poll only the
+    // small control keys by $key range (cmd,dismissed | state) so every 800ms poll stays tiny.
+    const slice = (range) => fetch(`${base}?orderBy=%22%24key%22&${range}&ts=${Date.now()}`, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    const [resA, resB] = await Promise.all([slice('endAt=%22dismissed%22'), slice('startAt=%22s%22')]);
     lastPollAt = Date.now();
-    if (!res.ok) return null;
-    const room = await res.json();
+    if (!resA.ok || !resB.ok) return null;
+    const room = Object.assign({}, await resA.json(), await resB.json());
     if (room && typeof room === 'object') {
       if (isRemoteView() && room.state) applyRemoteTabletState(room.state);
       if (room.dismissed && typeof room.dismissed === 'object') applyDismissedMap(room.dismissed, true);
@@ -5325,6 +5817,7 @@ function startSyncPoll() {
   stopSyncPoll();
   if (!getSyncKey()) return;
   pollRoomSnapshot().catch(() => {});
+  startHcRefresh();
   syncPollTimer = setInterval(() => { pollRoomSnapshot().catch(() => {}); }, 800);
 }
 
@@ -5393,6 +5886,7 @@ function handleRoomEvent(path, data, isPatch) {
       if ('dismissed' in data) applyDismissedMap(data.dismissed, true);
       if ('state' in data) applyRemoteTabletState(data.state);
       if ('cmd' in data) handleRemoteCommand(data.cmd);
+      if ('hc' in data && !isRemoteView()) setHcRoot(data.hc);
     } else {
       const room = data && typeof data === 'object' ? data : {};
       if (room.dismissed && typeof room.dismissed === 'object' && Object.keys(room.dismissed).length) {
@@ -5404,7 +5898,12 @@ function handleRoomEvent(path, data, isPatch) {
       }
       applyRemoteTabletState(room.state || null);
       handleRemoteCommand(room.cmd || null);
+      if (!isRemoteView()) setHcRoot(room.hc || null);
     }
+    return;
+  }
+  if (p === '/hc' || p.startsWith('/hc/')) {
+    if (!isRemoteView()) applyHcEvent(p.slice(3), data, isPatch);
     return;
   }
   if (p === '/dismissed') {
@@ -5586,6 +6085,8 @@ function renderSyncSettings() {
   }
   if (keyEl) keyEl.textContent = key ? maskSyncKey(key) : 'No key';
   if (enable) enable.hidden = Boolean(key);
+  const copyHcBtn = document.getElementById('btn-sync-copy-hc');
+  if (copyHcBtn) copyHcBtn.hidden = !key;
   const wallToggle = document.getElementById('wall-receiver-toggle');
   if (wallToggle) wallToggle.checked = isWallReceiver();
   if (key) drawSyncQr(remoteLinkForKey(key));
@@ -5846,6 +6347,8 @@ function bindRemoteControls() {
   on('btn-remote-sleep', () => sendRemoteCommand('sleep', { sleeping: true }));
   on('btn-remote-art-on', () => sendRemoteCommand('art_mode', { enabled: true }));
   on('btn-remote-art-off', () => sendRemoteCommand('art_mode', { enabled: false }));
+  const hcBtn = document.getElementById('btn-remote-copy-hc');
+  if (hcBtn) hcBtn.addEventListener('click', (e) => { e.preventDefault(); copyHealthWebhook(hcBtn); });
   on('btn-remote-radio-play', () => sendRemoteCommand('radio', { action: 'play' }));
   on('btn-remote-radio-stop', () => sendRemoteCommand('radio', { action: 'stop' }));
   on('btn-remote-daily-open', () => sendRemoteCommand('daily_word', { action: 'open' }));
@@ -5871,6 +6374,8 @@ function initSyncSettings() {
   if (reset) reset.addEventListener('click', (e) => { e.preventDefault(); resetSyncKey(); });
   const copyKey = document.getElementById('btn-sync-copy-key');
   if (copyKey) copyKey.addEventListener('click', (e) => { e.preventDefault(); copyTextToClipboard(getSyncKey()); });
+  const copyHc = document.getElementById('btn-sync-copy-hc');
+  if (copyHc) copyHc.addEventListener('click', (e) => { e.preventDefault(); copyHealthWebhook(copyHc); });
   const copyLink = document.getElementById('btn-sync-copy-link');
   if (copyLink) copyLink.addEventListener('click', (e) => {
     e.preventDefault();
@@ -6095,6 +6600,12 @@ function attachTestHook() {
     playNextCountryTrack,
     setRadioVolume,
     setRadioMuted,
+    computeActivity,
+    renderActivity,
+    setHcRoot,
+    applyHcEvent,
+    healthWebhookUrl,
+    getHcRoot: () => hcRoot,
     radioOutputVolume,
     currentTabletState,
     applyRemoteTabletState,
@@ -7124,6 +7635,8 @@ if (window.FAMHUB_REMOTE_ONLY) {
   renderCountdowns();
   renderWeather();
   renderOverview();
+  renderActivity();
+  setInterval(renderActivity, 60 * 1000);
   updateSyncStatus();
   initInsightPane();
   initClockFlyouts();
