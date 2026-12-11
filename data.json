@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T09:15:00-03:00",
+  "updatedAt": "2026-12-11T13:15:00-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
     {
@@ -65,9 +65,21 @@
       "text": "USAA insurance bill available",
       "done": false,
       "color": "#e05252"
+    },
+    {
+      "id": 5,
+      "text": "CubeSmart bill ready (autopay 1 Jan)",
+      "done": false,
+      "color": "#e05252"
     }
   ],
   "repos": [
+    {
+      "name": "famhub",
+      "lastPush": "2026-12-11T12:43:03Z",
+      "daysIdle": 0,
+      "color": "#6ea8fe"
+    },
     {
       "name": "doutrina",
       "lastPush": "2026-12-08T19:03:04Z",
@@ -97,12 +109,6 @@
       "lastPush": "2026-12-07T23:55:55Z",
       "daysIdle": 4,
       "color": "#e879c8"
-    },
-    {
-      "name": "famhub",
-      "lastPush": "2026-12-02T15:48:02Z",
-      "daysIdle": 9,
-      "color": "#6ea8fe"
     },
     {
       "name": "rov",
