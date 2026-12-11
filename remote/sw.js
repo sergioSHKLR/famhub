@@ -1,6 +1,6 @@
 // Famhub Remote service worker: network-first so the phone always gets the newest app.
 // Scope: /famhub/remote/. Never precaches tablet art, audio or video.
-const CACHE_NAME = 'famhub-remote-v29';
+const CACHE_NAME = 'famhub-remote-v30';
 const CACHE_PREFIX = 'famhub-remote-';
 const SHELL = [
   './',

@@ -1,4 +1,4 @@
-const APP_VERSION = 'v29';
+const APP_VERSION = 'v30';
 const STATIC_CACHE_NAME = `family-hub-${APP_VERSION}`;
 const DAILY_WORD_ANCHOR = '2026-12-01';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
@@ -1231,7 +1231,7 @@ function hcParseRecords(root) {
   payloads.sort((a, b) => (a.ts - b.ts) || (a.i - b.i));
   const records = { steps: new Map(), distance: new Map(), exercise: new Map(), calories: new Map() };
   const deleted = new Set();
-  const tupleIndex = {};
+  const spanIndex = {};
   let latestSync = 0;
   let relevant = 0;
   payloads.forEach(({ p, ts, i }) => {
@@ -1253,19 +1253,23 @@ function hcParseRecords(root) {
           const endMs = hcTimeMs(endRaw);
           if (startMs == null) return;
           const hasId = id != null && id !== '';
-          const tuple = `${kind}|${startMs}|${endMs == null ? '' : endMs}`;
-          // Identity: record id; id-less records (aggregates) fall back to type+start+end, and an
-          // id-less record never double-counts an id'd record covering the same interval.
-          let key = hasId ? `${kind}|id|${id}` : (tupleIndex[tuple] || tuple);
+          const span = `${kind}|${startMs}|${endMs == null ? '' : endMs}`;
+          const startKey = `${kind}|start|${startMs}`;
+          // Identity: record id. Id-less aggregates (the app's daily/N-minute buckets) are upserted by
+          // type + start (the app re-sends a growing "today" bucket with a later end_time each sync, so
+          // keying on the end would add every sync on top of the last). An id-less record never
+          // double-counts an id'd record covering the same interval.
+          const key = hasId ? `${kind}|id|${id}` : (spanIndex[span] || startKey);
           const version = hcTimeMs(hcField(meta, ['last_modified_time', 'lastModifiedTime'])) || 0;
           const order = ts * 1000 + i + j * 0.001;
-          if (hasId && tupleIndex[tuple] && tupleIndex[tuple] !== key && !records[kind].get(tupleIndex[tuple]).id) {
-            records[kind].delete(tupleIndex[tuple]);
+          if (hasId) {
+            const twin = records[kind].get(startKey);
+            if (twin && twin.endMs === endMs) records[kind].delete(startKey);
           }
           const prev = records[kind].get(key);
           if (prev && (prev.version > version || (prev.version === version && prev.order > order))) return;
           records[kind].set(key, { rec, id: hasId ? String(id) : null, startRaw, startMs, endMs, tz, version, order });
-          tupleIndex[tuple] = key;
+          if (hasId) spanIndex[span] = key;
           relevant += 1;
         });
       });
@@ -1285,7 +1289,7 @@ function computeActivity(root, nowDate) {
   const { records } = parsed;
   const byDay = {};
   const day = (key) => {
-    if (!byDay[key]) byDay[key] = { steps: 0, stepsLong: 0, distM: 0, distLong: 0, kcal: 0, kcalLong: 0, sessions: 0, activeMin: 0, sessSteps: 0, sessDist: 0 };
+    if (!byDay[key]) byDay[key] = { steps: 0, stepsLong: 0, distM: 0, distLong: 0, kcal: 0, kcalLong: 0, sessions: 0, activeMin: 0, sessSteps: 0, sessDist: 0, title: '', titleAt: 0 };
     return byDay[key];
   };
   const dur = (r) => (r.endMs != null ? r.endMs - r.startMs : 0);
@@ -1318,6 +1322,8 @@ function computeActivity(root, nowDate) {
     d.activeMin += sec != null ? sec / 60 : 0;
     d.sessSteps += hcNum(r.rec, ['steps', 'step_count']) || 0;
     d.sessDist += hcNum(r.rec, ['distance_meters', 'distanceMeters', 'meters']) || 0;
+    const title = hcField(r.rec, ['title', 'name']);
+    if (typeof title === 'string' && title.trim() && r.startMs >= (d.titleAt || 0)) { d.title = title.trim().slice(0, 40); d.titleAt = r.startMs; }
   });
 
   const keys = Object.keys(byDay).sort();
@@ -1334,7 +1340,7 @@ function computeActivity(root, nowDate) {
     const active = tracked && (steps >= HC_ACTIVE_STEPS || sessions > 0);
     cells.push({
       key, dow: dt.getDay(), dom: dt.getDate(), tracked, steps, distM, kcal: d ? Math.round(Math.max(d.kcal, d.kcalLong)) : 0,
-      sessions, activeMin: d ? Math.round(d.activeMin) : 0, active, hasData: Boolean(d), isToday: i === 0
+      sessions, activeMin: d ? Math.round(d.activeMin) : 0, title: d ? d.title : '', active, hasData: Boolean(d), isToday: i === 0
     });
   }
   const today = cells[cells.length - 1];
@@ -1381,7 +1387,14 @@ function hcAgoLabel(ms, now) {
 function renderActivity() {
   const host = document.getElementById('activity-body');
   if (!host) return null;
-  const a = computeActivity(hcRoot, new Date());
+  let a;
+  try {
+    a = computeActivity(hcRoot, new Date());
+  } catch (err) {
+    // Health data must never be able to break the hub: fall back to the waiting state.
+    console.warn('Famhub activity parse failed', err && err.message ? err.message : err);
+    a = { hasData: false, payloadCount: 0 };
+  }
   host.innerHTML = '';
   host.classList.toggle('is-empty', !a.hasData);
   if (!a.hasData) {
@@ -1416,7 +1429,7 @@ function renderActivity() {
 
   const bits = [];
   if (t.distM > 0) bits.push(`${(t.distM / 1000).toFixed(t.distM >= 10000 ? 1 : 2).replace(/\.?0+$/, '')} km`);
-  if (t.activeMin > 0) bits.push(`${hcFmtInt(t.activeMin)} min walk`);
+  if (t.activeMin > 0) bits.push(t.title ? `${hcFmtInt(t.activeMin)} min · ${t.title}` : `${hcFmtInt(t.activeMin)} min walk`);
   if (t.kcal > 0) bits.push(`${hcFmtInt(t.kcal)} kcal`);
   const meta = document.createElement('div');
   meta.className = 'activity-meta';
@@ -1465,7 +1478,7 @@ function renderActivity() {
     return el;
   };
   const span = a.trackedDays;
-  stats.appendChild(tile(`${a.activeDays} active · ${a.inactiveDays} inactive`, `Last ${span} days`, 'stat-days'));
+  stats.appendChild(tile(`${a.activeDays} active · ${a.inactiveDays} inactive`, span >= HC_DAYS ? `Last ${HC_DAYS} days` : `Since first sync · ${span} day${span === 1 ? '' : 's'}`, 'stat-days'));
   if (t.active) {
     stats.appendChild(tile(`${a.streak}d streak`, 'Walk streak', 'stat-streak is-good'));
   } else if (a.lastActiveAgo === 1 && a.streak > 0) {
@@ -1484,7 +1497,7 @@ function scheduleActivityRender() {
   if (hcRenderTimer) return;
   hcRenderTimer = setTimeout(() => {
     hcRenderTimer = null;
-    renderActivity();
+    try { renderActivity(); } catch (err) { console.warn('Famhub activity render failed', err && err.message ? err.message : err); }
   }, 120);
 }
 
@@ -1495,6 +1508,14 @@ function setHcRoot(value) {
 
 // Handles SSE events under /hc (sub is '' for /hc, '/-Oabc' for a push child, deeper for patches).
 function applyHcEvent(sub, data, isPatch) {
+  try {
+    applyHcEventUnsafe(sub, data, isPatch);
+  } catch (err) {
+    console.warn('Famhub hc event failed', err && err.message ? err.message : err);
+  }
+}
+
+function applyHcEventUnsafe(sub, data, isPatch) {
   if (!sub || sub === '/') {
     if (isPatch && data && typeof data === 'object' && hcIsObj(hcRoot)) {
       let next = hcRoot;
@@ -1531,7 +1552,7 @@ function startHcRefresh() {
   stopHcRefresh();
   if (isRemoteView() || !getSyncKey()) return;
   refreshHcSnapshot();
-  hcRefreshTimer = setInterval(() => { refreshHcSnapshot(); renderActivity(); }, HC_REFRESH_MS);
+  hcRefreshTimer = setInterval(() => { refreshHcSnapshot(); }, HC_REFRESH_MS);
 }
 
 function stopHcRefresh() {
@@ -5791,10 +5812,21 @@ async function pollRoomSnapshot() {
     // The room also holds /hc (Health Connect webhook history, which grows). Poll only the
     // small control keys by $key range (cmd,dismissed | state) so every 800ms poll stays tiny.
     const slice = (range) => fetch(`${base}?orderBy=%22%24key%22&${range}&ts=${Date.now()}`, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
-    const [resA, resB] = await Promise.all([slice('endAt=%22dismissed%22'), slice('startAt=%22s%22')]);
+    let room = null;
+    try {
+      const [resA, resB] = await Promise.all([slice('endAt=%22dismissed%22'), slice('startAt=%22s%22')]);
+      if (resA.ok && resB.ok) room = Object.assign({}, await resA.json(), await resB.json());
+    } catch (err) { room = null; }
+    if (!room) {
+      // Fallback if the ranged query is ever rejected: fetch just the three control keys one by one.
+      const get = (name) => fetch(`${roomUrl(name)}?ts=${Date.now()}`, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined }).then((r) => (r.ok ? r.json() : null));
+      const [cmd, dismissed, state] = await Promise.all([get('cmd'), get('dismissed'), get('state')]);
+      room = {};
+      if (cmd) room.cmd = cmd;
+      if (dismissed) room.dismissed = dismissed;
+      if (state) room.state = state;
+    }
     lastPollAt = Date.now();
-    if (!resA.ok || !resB.ok) return null;
-    const room = Object.assign({}, await resA.json(), await resB.json());
     if (room && typeof room === 'object') {
       if (isRemoteView() && room.state) applyRemoteTabletState(room.state);
       if (room.dismissed && typeof room.dismissed === 'object') applyDismissedMap(room.dismissed, true);
@@ -7635,8 +7667,8 @@ if (window.FAMHUB_REMOTE_ONLY) {
   renderCountdowns();
   renderWeather();
   renderOverview();
-  renderActivity();
-  setInterval(renderActivity, 60 * 1000);
+  try { renderActivity(); } catch (err) { /* never block boot */ }
+  setInterval(() => { try { renderActivity(); } catch (err) { /* ignore */ } }, 60 * 1000);
   updateSyncStatus();
   initInsightPane();
   initClockFlyouts();

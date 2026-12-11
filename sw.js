@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-hub-v29';
+const CACHE_NAME = 'family-hub-v30';
 const DAILY_VIDEO_CACHE = 'famhub-daily-video-v2';
 const DAILY_VIDEO_CACHE_LEGACY = ['famhub-daily-video-v1'];
 const ASSETS = [
@@ -40,7 +40,10 @@ const ASSETS = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      // cache:'reload' bypasses the HTTP cache so a new version never precaches stale app.js/index.html.
+      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -53,7 +56,7 @@ self.addEventListener('activate', (e) => {
       ])
     ).then(() => self.clients.claim()).then(() =>
       self.clients.matchAll({ type: 'window' }).then((clients) =>
-        Promise.all(clients.map((client) => client.navigate(client.url)))
+        Promise.all(clients.map((client) => client.navigate(client.url).catch(() => null)))
       )
     )
   );
@@ -194,7 +197,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   e.respondWith(
-    caches.match(e.request).then((cached) => {
+    // Look only in this version's cache: a global caches.match could serve a stale file from an older version's cache.
+    caches.open(CACHE_NAME).then((cache) => cache.match(e.request)).then((cached) => {
       if (cached) return cached;
       return fetch(e.request).then((res) => {
         if (res && res.ok && isBundledCountryAudio(e.request)) {
