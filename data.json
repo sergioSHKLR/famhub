@@ -1,7 +1,13 @@
 {
-  "updatedAt": "2026-12-11T13:15:00-03:00",
+  "updatedAt": "2026-12-12T09:15:00-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
+    {
+      "id": 9,
+      "date": "2026-12-12",
+      "time": "13:00",
+      "title": "United as 1 meeting"
+    },
     {
       "id": 3,
       "date": "2026-12-17",
@@ -76,50 +82,50 @@
   "repos": [
     {
       "name": "famhub",
-      "lastPush": "2026-12-11T12:43:03Z",
-      "daysIdle": 0,
+      "lastPush": "2026-12-11T16:14:44Z",
+      "daysIdle": 1,
       "color": "#6ea8fe"
     },
     {
       "name": "doutrina",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 3,
+      "daysIdle": 4,
       "color": "#2dd4bf"
     },
     {
       "name": "librus",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 3,
+      "daysIdle": 4,
       "color": "#fb923c"
     },
     {
       "name": "librus-shell",
       "lastPush": "2026-12-08T19:02:24Z",
-      "daysIdle": 3,
+      "daysIdle": 4,
       "color": "#e8b86d"
     },
     {
       "name": "shadowbox",
       "lastPush": "2026-12-08T14:20:45Z",
-      "daysIdle": 3,
+      "daysIdle": 4,
       "color": "#a78bfa"
     },
     {
       "name": "nametag",
       "lastPush": "2026-12-07T23:55:55Z",
-      "daysIdle": 4,
+      "daysIdle": 5,
       "color": "#e879c8"
     },
     {
       "name": "rov",
       "lastPush": "2026-11-23T10:10:38Z",
-      "daysIdle": 18,
+      "daysIdle": 19,
       "color": "#38bdf8"
     },
     {
       "name": "remote",
       "lastPush": "2026-11-22T16:55:49Z",
-      "daysIdle": 19,
+      "daysIdle": 20,
       "color": "#90a4bf"
     }
   ],
