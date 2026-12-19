@@ -1,26 +1,7 @@
 {
-  "updatedAt": "2026-12-15T09:10:00-03:00",
+  "updatedAt": "2026-12-19T09:10:00-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
-    {
-      "id": 3,
-      "date": "2026-12-17",
-      "time": "11:00",
-      "title": "Book hitch AUS → Rosenberg"
-    },
-    {
-      "id": 4,
-      "date": "2026-12-17",
-      "time": "12:00",
-      "title": "Sign up Rhythm power"
-    },
-    {
-      "id": 5,
-      "date": "2026-12-18",
-      "time": "all-day",
-      "title": "Academy Payday",
-      "color": "#2e7d32"
-    },
     {
       "id": 6,
       "date": "2026-12-19",
@@ -39,6 +20,68 @@
       "date": "2026-12-22",
       "time": "all-day",
       "title": "Nvidia (PayPal) due",
+      "color": "#e05252"
+    },
+    {
+      "id": 9,
+      "date": "2026-12-31",
+      "time": "all-day",
+      "title": "Nvidia due",
+      "color": "#e05252"
+    },
+    {
+      "id": 10,
+      "date": "2027-01-01",
+      "time": "all-day",
+      "title": "Academy Payday",
+      "color": "#2e7d32"
+    },
+    {
+      "id": 11,
+      "date": "2027-01-01",
+      "time": "all-day",
+      "title": "Review all bills and subscriptions"
+    },
+    {
+      "id": 12,
+      "date": "2027-01-01",
+      "time": "all-day",
+      "title": "USAA Motorcycle Loan due",
+      "color": "#e05252"
+    },
+    {
+      "id": 13,
+      "date": "2027-01-01",
+      "time": "all-day",
+      "title": "Grok due",
+      "color": "#e05252"
+    },
+    {
+      "id": 14,
+      "date": "2027-01-01",
+      "time": "all-day",
+      "title": "IRS installment due",
+      "color": "#e05252"
+    },
+    {
+      "id": 15,
+      "date": "2027-01-01",
+      "time": "all-day",
+      "title": "USAA Debt Loan due",
+      "color": "#e05252"
+    },
+    {
+      "id": 16,
+      "date": "2027-01-01",
+      "time": "all-day",
+      "title": "iPostal due",
+      "color": "#e05252"
+    },
+    {
+      "id": 17,
+      "date": "2027-01-01",
+      "time": "all-day",
+      "title": "USAA Auto Loan due",
       "color": "#e05252"
     }
   ],
@@ -76,50 +119,50 @@
   "repos": [
     {
       "name": "famhub",
-      "lastPush": "2026-12-14T16:09:40Z",
-      "daysIdle": 1,
+      "lastPush": "2026-12-15T12:08:57Z",
+      "daysIdle": 4,
       "color": "#6ea8fe"
     },
     {
       "name": "remote",
       "lastPush": "2026-12-12T23:45:54Z",
-      "daysIdle": 3,
+      "daysIdle": 7,
       "color": "#90a4bf"
     },
     {
       "name": "doutrina",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 7,
+      "daysIdle": 11,
       "color": "#2dd4bf"
     },
     {
       "name": "librus",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 7,
+      "daysIdle": 11,
       "color": "#fb923c"
     },
     {
       "name": "librus-shell",
       "lastPush": "2026-12-08T19:02:24Z",
-      "daysIdle": 7,
+      "daysIdle": 11,
       "color": "#e8b86d"
     },
     {
       "name": "shadowbox",
       "lastPush": "2026-12-08T14:20:45Z",
-      "daysIdle": 7,
+      "daysIdle": 11,
       "color": "#a78bfa"
     },
     {
       "name": "nametag",
       "lastPush": "2026-12-07T23:55:55Z",
-      "daysIdle": 8,
+      "daysIdle": 12,
       "color": "#e879c8"
     },
     {
       "name": "rov",
       "lastPush": "2026-11-23T10:10:38Z",
-      "daysIdle": 22,
+      "daysIdle": 26,
       "color": "#38bdf8"
     }
   ],
