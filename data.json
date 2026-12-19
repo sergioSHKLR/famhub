@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T09:10:00-03:00",
+  "updatedAt": "2026-12-19T13:09:00-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
     {
@@ -119,8 +119,8 @@
   "repos": [
     {
       "name": "famhub",
-      "lastPush": "2026-12-15T12:08:57Z",
-      "daysIdle": 4,
+      "lastPush": "2026-12-19T12:10:07Z",
+      "daysIdle": 0,
       "color": "#6ea8fe"
     },
     {
