@@ -1,20 +1,7 @@
 {
-  "updatedAt": "2026-12-20T13:10:00-03:00",
+  "updatedAt": "2026-12-21T09:20:00-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
-    {
-      "id": 7,
-      "date": "2026-12-20",
-      "time": "all-day",
-      "title": "Evac app R1 review: app shell"
-    },
-    {
-      "id": 8,
-      "date": "2026-12-22",
-      "time": "all-day",
-      "title": "Nvidia (PayPal) due",
-      "color": "#e05252"
-    },
     {
       "id": 9,
       "date": "2026-12-31",
@@ -110,6 +97,19 @@
       "time": "all-day",
       "title": "USAA Life due",
       "color": "#e05252"
+    },
+    {
+      "id": 23,
+      "date": "2027-01-04",
+      "time": "all-day",
+      "title": "Come and See due",
+      "color": "#e05252"
+    },
+    {
+      "id": 24,
+      "date": "2027-01-04",
+      "time": "20:00",
+      "title": "VFW Meeting"
     }
   ],
   "tasks": [
@@ -146,50 +146,50 @@
   "repos": [
     {
       "name": "famhub",
-      "lastPush": "2026-12-20T12:14:58Z",
-      "daysIdle": 0,
+      "lastPush": "2026-12-20T16:10:24Z",
+      "daysIdle": 1,
       "color": "#6ea8fe"
     },
     {
       "name": "remote",
       "lastPush": "2026-12-12T23:45:54Z",
-      "daysIdle": 8,
+      "daysIdle": 9,
       "color": "#90a4bf"
     },
     {
       "name": "doutrina",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 12,
+      "daysIdle": 13,
       "color": "#2dd4bf"
     },
     {
       "name": "librus",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 12,
+      "daysIdle": 13,
       "color": "#fb923c"
     },
     {
       "name": "librus-shell",
       "lastPush": "2026-12-08T19:02:24Z",
-      "daysIdle": 12,
+      "daysIdle": 13,
       "color": "#e8b86d"
     },
     {
       "name": "shadowbox",
       "lastPush": "2026-12-08T14:20:45Z",
-      "daysIdle": 12,
+      "daysIdle": 13,
       "color": "#a78bfa"
     },
     {
       "name": "nametag",
       "lastPush": "2026-12-07T23:55:55Z",
-      "daysIdle": 13,
+      "daysIdle": 14,
       "color": "#e879c8"
     },
     {
       "name": "rov",
       "lastPush": "2026-11-23T10:10:38Z",
-      "daysIdle": 27,
+      "daysIdle": 28,
       "color": "#38bdf8"
     }
   ],
