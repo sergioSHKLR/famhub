@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T13:18:00-03:00",
+  "updatedAt": "2026-12-23T09:10:17-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
     {
@@ -152,51 +152,51 @@
   ],
   "repos": [
     {
-      "name": "famhub",
-      "lastPush": "2026-12-22T12:10:40Z",
+      "name": "nametag",
+      "lastPush": "2026-12-23T05:10:41Z",
       "daysIdle": 0,
+      "color": "#e879c8"
+    },
+    {
+      "name": "famhub",
+      "lastPush": "2026-12-22T16:18:49Z",
+      "daysIdle": 1,
       "color": "#6ea8fe"
     },
     {
       "name": "remote",
       "lastPush": "2026-12-12T23:45:54Z",
-      "daysIdle": 10,
+      "daysIdle": 11,
       "color": "#90a4bf"
     },
     {
       "name": "doutrina",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 14,
+      "daysIdle": 15,
       "color": "#2dd4bf"
     },
     {
       "name": "librus",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 14,
+      "daysIdle": 15,
       "color": "#fb923c"
     },
     {
       "name": "librus-shell",
       "lastPush": "2026-12-08T19:02:24Z",
-      "daysIdle": 14,
+      "daysIdle": 15,
       "color": "#e8b86d"
     },
     {
       "name": "shadowbox",
       "lastPush": "2026-12-08T14:20:45Z",
-      "daysIdle": 14,
-      "color": "#a78bfa"
-    },
-    {
-      "name": "nametag",
-      "lastPush": "2026-12-07T23:55:55Z",
       "daysIdle": 15,
-      "color": "#e879c8"
+      "color": "#a78bfa"
     },
     {
       "name": "rov",
       "lastPush": "2026-11-23T10:10:38Z",
-      "daysIdle": 29,
+      "daysIdle": 30,
       "color": "#38bdf8"
     }
   ],
