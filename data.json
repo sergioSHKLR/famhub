@@ -1,69 +1,7 @@
 {
-  "updatedAt": "2026-12-30T13:19:31-03:00",
+  "updatedAt": "2027-01-02T09:17:28-03:00",
   "timezone": "America/Sao_Paulo",
   "events": [
-    {
-      "id": 9,
-      "date": "2026-12-31",
-      "time": "all-day",
-      "title": "Nvidia due",
-      "color": "#e05252"
-    },
-    {
-      "id": 10,
-      "date": "2027-01-01",
-      "time": "all-day",
-      "title": "Academy Payday",
-      "color": "#2e7d32"
-    },
-    {
-      "id": 11,
-      "date": "2027-01-01",
-      "time": "all-day",
-      "title": "Review all bills and subscriptions"
-    },
-    {
-      "id": 12,
-      "date": "2027-01-01",
-      "time": "all-day",
-      "title": "USAA Motorcycle Loan due",
-      "color": "#e05252"
-    },
-    {
-      "id": 13,
-      "date": "2027-01-01",
-      "time": "all-day",
-      "title": "Grok due",
-      "color": "#e05252"
-    },
-    {
-      "id": 14,
-      "date": "2027-01-01",
-      "time": "all-day",
-      "title": "IRS installment due",
-      "color": "#e05252"
-    },
-    {
-      "id": 15,
-      "date": "2027-01-01",
-      "time": "all-day",
-      "title": "USAA Debt Loan due",
-      "color": "#e05252"
-    },
-    {
-      "id": 16,
-      "date": "2027-01-01",
-      "time": "all-day",
-      "title": "iPostal due",
-      "color": "#e05252"
-    },
-    {
-      "id": 17,
-      "date": "2027-01-01",
-      "time": "all-day",
-      "title": "USAA Auto Loan due",
-      "color": "#e05252"
-    },
     {
       "id": 18,
       "date": "2027-01-02",
@@ -117,6 +55,13 @@
       "time": "all-day",
       "title": "USAA Visa due",
       "color": "#e05252"
+    },
+    {
+      "id": 27,
+      "date": "2027-01-15",
+      "time": "all-day",
+      "title": "Academy Payday",
+      "color": "#2e7d32"
     }
   ],
   "tasks": [
@@ -142,61 +87,55 @@
       "text": "USAA insurance bill available",
       "done": false,
       "color": "#e05252"
-    },
-    {
-      "id": 5,
-      "text": "CubeSmart bill ready (autopay 1 Jan)",
-      "done": false,
-      "color": "#e05252"
     }
   ],
   "repos": [
     {
-      "name": "famhub",
-      "lastPush": "2026-12-30T12:16:53Z",
-      "daysIdle": 0,
-      "color": "#6ea8fe"
+      "name": "nametag",
+      "lastPush": "2027-01-01T23:40:26Z",
+      "daysIdle": 1,
+      "color": "#e879c8"
     },
     {
-      "name": "nametag",
-      "lastPush": "2026-12-26T06:05:02Z",
-      "daysIdle": 4,
-      "color": "#e879c8"
+      "name": "famhub",
+      "lastPush": "2026-12-30T16:19:37Z",
+      "daysIdle": 3,
+      "color": "#6ea8fe"
     },
     {
       "name": "remote",
       "lastPush": "2026-12-12T23:45:54Z",
-      "daysIdle": 18,
+      "daysIdle": 21,
       "color": "#90a4bf"
     },
     {
       "name": "doutrina",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 22,
+      "daysIdle": 25,
       "color": "#2dd4bf"
     },
     {
       "name": "librus",
       "lastPush": "2026-12-08T19:03:04Z",
-      "daysIdle": 22,
+      "daysIdle": 25,
       "color": "#fb923c"
     },
     {
       "name": "librus-shell",
       "lastPush": "2026-12-08T19:02:24Z",
-      "daysIdle": 22,
+      "daysIdle": 25,
       "color": "#e8b86d"
     },
     {
       "name": "shadowbox",
       "lastPush": "2026-12-08T14:20:45Z",
-      "daysIdle": 22,
+      "daysIdle": 25,
       "color": "#a78bfa"
     },
     {
       "name": "rov",
       "lastPush": "2026-11-23T10:10:38Z",
-      "daysIdle": 37,
+      "daysIdle": 40,
       "color": "#38bdf8"
     }
   ],
